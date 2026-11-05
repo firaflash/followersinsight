@@ -11,7 +11,7 @@ FollowersInsight is presented as a privacy-focused Instagram export viewer. The 
 3. The app processes the export locally in the browser.
 4. The app displays follower/following insights in a “Wrapped”-style dashboard.
 
-**Important current-state distinction:** the repository currently implements a polished landing page, a sample report preview, and a simulated upload/progress experience only. It does not yet open ZIP files, parse Instagram JSON, calculate insights, or render a user-specific results dashboard.
+**Important current-state distinction:** the repository now implements a polished landing page, a complete sample-report experience, an in-memory report contract, a dashboard, and a Wrapped/story view. It still does not open ZIP files, parse Instagram JSON, calculate insights from user exports, or render a user-specific report.
 
 ## Technology and entry points
 
@@ -47,6 +47,10 @@ The application has no API routes, server actions, middleware, database, authent
   - Static privacy page.
 - `app/terms/page.tsx`
   - Static terms page.
+- `app/dashboard/page.tsx`
+  - Route entry point for the report dashboard.
+- `app/wrapped/page.tsx`
+  - Route entry point for the full-screen Wrapped/story experience.
 - `app/globals.css`
   - Global CSS variables, light/dark theme values, and Instagram gradient styling.
   - Dark mode is driven by `[data-theme="dark"]`.
@@ -59,12 +63,22 @@ The application has no API routes, server actions, middleware, database, authent
   - Theme toggle and GitHub link.
 - `components/home/upload-zone.tsx`
   - Client-side drag/drop and file-picker UI.
-  - Presents idle, selected, processing, success, and error states.
+  - Presents idle, selected, unsupported, and error states.
   - Delegates upload state and validation to `useUploadFlow`.
 - `components/home/use-upload-flow.ts`
-  - Owns the upload/progress state.
+  - Owns upload selection state.
   - Validates the filename extension and size.
-  - Simulates progress with a timer; it does not process a file.
+  - Does not process a file; starting a selected ZIP moves to an explicit unsupported state.
+- `components/report/report-provider.tsx`
+  - Client-side React context holding the current `InsightReport`.
+  - The report is lost on reload or direct navigation because it is not persisted.
+- `components/report/dashboard.tsx`
+  - Main report dashboard with Overview, Social circle, Engagement, Conversations, Content, and About sections.
+  - Supports hash navigation, start-over behavior, unavailable states, and share actions.
+- `components/report/wrapped-view.tsx`
+  - Full-screen Wrapped/story presentation for the current report.
+- `components/report/`
+  - Supporting report UI: charts, stat tiles, social lists, conversation tables, story cards/viewer, navigation, empty states, sample banner, and share controls.
 - `components/home/features-section.tsx`
   - Feature/benefit marketing section.
 - `components/home/how-section.tsx`
@@ -88,6 +102,20 @@ The application has no API routes, server actions, middleware, database, authent
   - Contains a TODO indicating values may need replacement before launch.
 - `lib/utils.ts`
   - Shared class-name merging helper.
+- `lib/insights/types.ts`
+  - Canonical `InsightReport` contract consumed by report pages.
+  - Defines social, engagement, conversation, content, milestones, availability, and metadata types.
+- `lib/insights/availability.ts`
+  - Helpers for available, incomplete, empty, absent, and unsupported sections.
+- `lib/insights/relationships.ts`
+  - Relationship derivation helpers for followers/following lists.
+- `lib/insights/format.ts`
+  - Shared date, number, month, weekday, and hour formatting helpers.
+- `lib/sample/sample-report.ts`
+  - Builds deterministic fake data for the sample experience.
+  - Usernames and metrics are invented and are not read from a file.
+- `lib/share/render-share-card.ts`
+  - Client-side share-card rendering support.
 - `components.json`
   - shadcn component configuration.
 - `next.config.mjs`
@@ -105,22 +133,36 @@ The application has no API routes, server actions, middleware, database, authent
 
 ## Current runtime flow
 
-1. `app/page.tsx` renders the landing page, `UploadZone`, and the static `SampleReport`.
+### Landing page and real-file path
+
+1. `app/page.tsx` renders the landing page, static `SampleReport`, and `UploadZone`.
 2. The user selects or drops a file.
 3. `useUploadFlow.selectFile()` checks:
    - The filename ends with `.zip`.
    - The file is no larger than 500 MB.
-4. `useUploadFlow.start()` sets initial progress to 8 and starts a timer.
-5. The timer increases progress by 7 every 260 ms until it reaches 100.
-6. The flow changes to `success`.
-7. No file contents are read. No ZIP integrity check, archive extraction, JSON parsing, schema validation, or insight calculation occurs.
+4. `useUploadFlow.start()` does not start processing. It changes the UI to `unsupported`.
+5. The UI explicitly says ZIP analysis is not implemented and confirms that the file was not analyzed.
 
-The “Try with sample data” action invokes the same simulated flow without supplying a file. The success-state “View my Wrapped” button currently has no implemented results experience. `SampleReport` is only a visual preview and is not connected to either action.
+No file contents are read. There is no ZIP integrity check, archive extraction, JSON parsing, schema validation, or export-derived insight calculation.
+
+### Sample-report path
+
+1. The user clicks “Try sample data.”
+2. `UploadZone` calls `buildSampleReport()` from `lib/sample/sample-report.ts`.
+3. The resulting `InsightReport` is stored in `ReportProvider` context.
+4. The app navigates to `/wrapped`.
+5. `/wrapped` renders `WrappedView` and `StoryViewer`.
+6. `/dashboard` renders the full report dashboard using the same context object.
+7. `SampleDataBanner` marks the report as invented sample data.
+
+The sample report exercises social relationships, engagement, conversations, content metrics, milestones, availability states, and data-quality notes. It is not persisted and disappears on reload or direct navigation to `/dashboard` or `/wrapped`.
 
 ## Data, privacy, and persistence
 
-There is currently no application data model or persistence layer.
+There is now an application-level report model, but there is still no server or persistence layer.
 
+- `InsightReport` in `lib/insights/types.ts` is the canonical data model for report pages.
+- The current report is held only in React context by `ReportProvider`.
 - Selected files exist only in React state while the page is open.
 - The only browser persistence is the theme preference in `localStorage`.
 - There are no `fetch` calls, Axios calls, filesystem operations, upload endpoints, database clients, or authentication providers.
@@ -182,11 +224,11 @@ Do not add secrets to the repository. If future integrations require configurati
 
 ## Recommended implementation direction
 
-The next major feature should be implemented as a clear pipeline rather than embedded in the upload component:
+The next major feature is the real export parser. It should produce the existing `InsightReport` contract rather than coupling parsing directly to report components:
 
 1. **File acquisition**
    - Keep drag/drop and file-picker behavior in `UploadZone`.
-   - Pass a selected `File` into a processing layer.
+   - Replace the unsupported state with a processing layer.
 2. **Archive reading**
    - Add a browser-compatible ZIP reader.
    - Enforce both compressed-size and decompressed-size limits.
@@ -199,13 +241,17 @@ The next major feature should be implemented as a clear pipeline rather than emb
    - Normalize followers/following records.
    - Derive the initial useful metrics, such as followers, following, mutuals, and accounts not following back.
    - Keep pure calculations separate from UI components so they can be tested.
-5. **Results route/state**
-   - Decide whether results are kept in memory, encoded into a client-side route, or stored in a short-lived client state store.
-   - Avoid sending export data to a server.
-6. **Dashboard**
-   - Replace the simulated success state with a real transition to results.
+5. **Report construction**
+   - Map parser output into `InsightReport` from `lib/insights/types.ts`.
+   - Set section availability accurately to `available`, `incomplete`, `empty`, `absent`, or `unsupported`.
+   - Populate `notes` for partial date ranges, missing files, and incomplete lists.
+6. **Results route/state**
+   - Reuse `ReportProvider` and replace its sample report with the parsed report.
+   - Keep export data browser-only and decide whether reload persistence is needed.
+7. **Dashboard**
+   - Replace the unsupported upload state with a real transition to `/wrapped` or `/dashboard`.
    - Preserve loading, malformed-export, unsupported-format, and cancellation states.
-7. **Tests**
+8. **Tests**
    - Add focused fixtures for valid exports, missing files, malformed JSON, format variations, and large/unsafe archives.
    - Add unit tests for pure insight calculations.
 
@@ -217,18 +263,21 @@ Before implementing, inspect current Instagram export formats and choose a suppo
 - Reuse `lib/utils.ts` and existing UI patterns instead of duplicating class-merging logic.
 - Keep client-only APIs (`window`, `localStorage`, `File`, ZIP readers) out of server-rendered code unless guarded in a client component.
 - Preserve the existing responsive and theme behavior.
-- Keep changes surgical; the current codebase is mostly a static frontend shell.
+- Keep changes surgical; the current codebase is a client-side report UI prototype with sample data, not a completed export-processing application.
 - Check the privacy/terms copy whenever adding telemetry, uploads, persistence, or third-party services.
 - Do not treat a successful `pnpm build` as a complete correctness check while TypeScript errors are ignored.
 
 ## Current repository status summary
 
-As of commit `927b0a7` (`Warning fix on the components`), the working tree is clean and the project is an early frontend/prototype stage:
+As of commit `3efc82b` (`Newfeatures with the listing and every thing`), the working tree is clean and the project is now a report UI prototype with sample data:
 
 - The landing page has been visually refreshed with Bricolage Grotesque, Hanken Grotesk, and JetBrains Mono fonts.
 - A reusable orange/cream/dark `LogoMark` and `Wordmark` are used in the navbar and footer.
 - The hero now includes a static `SampleReport` card with animated sample chart bars and sample metrics.
 - Responsive navigation, theme switching, legal pages, FAQ, contact links, and the redesigned upload UI exist.
-- Upload processing, “Try with sample data,” and “View my Wrapped” remain simulated or unimplemented.
-- Core archive parsing, insight calculations, results/dashboard UI, and automated tests are not implemented.
+- `InsightReport` types, availability helpers, relationship derivation, formatting helpers, and deterministic sample data exist.
+- `/wrapped` and `/dashboard` provide working sample-data report experiences with charts, lists, tables, empty states, metadata, and sharing controls.
+- “Try sample data” is wired end-to-end through the in-memory report context.
+- Real ZIP processing remains explicitly unsupported; upload analysis, archive parsing, Instagram JSON parsing, and export-derived calculations are not implemented.
+- Automated tests are not implemented.
 - `docs/PLAN.md`, `AGENTS.md`, `CONTRIBUTING.md`, and `DESIGN.md` remain documentation placeholders; this file is the consolidated technical handoff.
