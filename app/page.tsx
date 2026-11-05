@@ -22,15 +22,15 @@ export default function Page() {
     <>
       <Navbar />
       <main id="top">
-        <section className="mx-auto grid max-w-[1180px] gap-14 px-5 pb-24 pt-14 sm:px-8 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:pb-32 lg:pt-24">
+        <section className="mx-auto grid max-w-295 gap-14 px-5 pb-24 pt-14 sm:px-8 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:pb-32 lg:pt-24">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-text/20 px-3.5 py-1.5 font-mono text-xs uppercase tracking-wider">
               <span className="size-2 rounded-full bg-accent" aria-hidden="true" /> Free · Open source · Private
             </p>
-            <h1 className="mt-6 max-w-[680px] text-[44px] font-semibold leading-[0.98] sm:text-7xl lg:text-[84px]">
+            <h1 className="mt-6 max-w-170 text-[44px] font-semibold leading-[0.98] sm:text-7xl lg:text-[84px]">
               Your Instagram <span className="mark">year</span>, read back to you.
             </h1>
-            <p className="mt-6 max-w-[520px] text-lg leading-8 text-text-muted">
+            <p className="mt-6 max-w-130 text-lg leading-8 text-text-muted">
               Upload your data export and explore your followers, likes, stories and conversations. Everything stays in your browser.
             </p>
             <UploadZone />
@@ -43,7 +43,7 @@ export default function Page() {
         <PrivacySection />
 
         <section id="faq" className="border-t border-line">
-          <div className="mx-auto grid max-w-[1180px] gap-12 px-5 py-24 sm:px-8 lg:grid-cols-[.8fr_1.2fr]">
+          <div className="mx-auto grid max-w-295 gap-12 px-5 py-24 sm:px-8 lg:grid-cols-[.8fr_1.2fr]">
             <div>
               <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">FAQ</p>
               <h2 className="mt-3 text-4xl font-semibold leading-[1.05] sm:text-5xl">Questions, answered.</h2>
@@ -63,19 +63,19 @@ export default function Page() {
         </section>
 
         <section id="about" className="border-y border-line bg-surface">
-          <div className="mx-auto grid max-w-[1180px] gap-12 px-5 py-24 sm:px-8 lg:grid-cols-[.8fr_1.2fr]">
+          <div className="mx-auto grid ma,x-w-[1180px] gap-12 px-5 py-24 sm:px-8 lg:grid-cols-[.8fr_1.2fr]">
             <div>
               <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">About</p>
               <h2 className="mt-3 text-4xl font-semibold leading-[1.05] sm:text-5xl">Built because it didn&apos;t exist.</h2>
             </div>
-            <div className="max-w-[600px] space-y-4 text-lg leading-8 text-text-muted">
+            <div className="max-w-150 space-y-4 text-lg leading-8 text-text-muted">
               <p>Instagram-Insight turns the data Instagram already lets you download into something you can actually explore. Instagram does not offer a year-in-review of your own activity, so we built one that runs privately on your device.</p>
               <p className="text-text">We only show numbers that exist in your export. No guesses, no invented stats.</p>
             </div>
           </div>
         </section>
 
-        <section id="contact" className="mx-auto max-w-[1180px] px-5 py-24 sm:px-8">
+        <section id="contact" className="mx-auto max-w-295 px-5 py-24 sm:px-8">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">Contact the devs</p>
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {[
@@ -83,7 +83,7 @@ export default function Page() {
               ['Say hello', CONTACT_EMAIL, `mailto:${CONTACT_EMAIL}`],
               ['Contribute', 'Open a pull request', `${GITHUB_URL}/pulls`],
             ].map(([label, text, href]) => (
-              <a key={label} href={href} className="group flex min-h-[170px] flex-col justify-between rounded-2xl border border-line bg-paper p-6 transition hover:border-text">
+              <a key={label} href={href} className="group flex min-h-42.5 flex-col justify-between rounded-2xl border border-line bg-paper p-6 transition hover:border-text">
                 <span className="text-sm text-text-muted">{label}</span>
                 <span className="flex items-end justify-between gap-3 font-display text-xl font-semibold">
                   <span className="break-all">{text}</span>
@@ -95,8 +95,8 @@ export default function Page() {
         </section>
 
         <section className="px-5 pb-24 sm:px-8">
-          <div className="mx-auto max-w-[1180px] rounded-[28px] bg-accent p-10 text-accent-ink sm:p-16">
-            <h2 className="max-w-[620px] text-4xl font-semibold leading-[1] sm:text-6xl">Ready to see your year?</h2>
+          <div className="mx-auto max-w-295 rounded-[28px] bg-accent p-10 text-accent-ink sm:p-16">
+            <h2 className="max-w-155 text-4xl font-semibold leading-none sm:text-6xl">Ready to see your year?</h2>
             <a href="#top" className="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-accent-ink px-7 font-semibold text-[#f6f0e4] transition hover:opacity-85">
               Upload your export <ArrowUpRight className="size-5" aria-hidden="true" />
             </a>
@@ -105,7 +105,7 @@ export default function Page() {
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-[1180px] flex-col gap-10 px-5 py-12 text-sm text-text-muted sm:px-8 md:flex-row md:justify-between">
+        <div className="mx-auto flex max-w-295 flex-col gap-10 px-5 py-12 text-sm text-text-muted sm:px-8 md:flex-row md:justify-between">
           <div>
             <div className="text-text"><Wordmark /></div>
             <p className="mt-4 max-w-sm leading-6">Open source. Not affiliated with, endorsed by or sponsored by Instagram or Meta.</p>
