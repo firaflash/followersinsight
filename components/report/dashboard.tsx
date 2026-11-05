@@ -22,6 +22,7 @@ import { BarChart, type BarDatum } from './bar-chart'
 import { EmptyState } from './empty-state'
 import { SocialList } from './social-list'
 import { ConversationsTable } from './conversations-table'
+import { ShareStats } from './share-stats'
 import {
   describeStatus,
   isSampleReport,
@@ -127,6 +128,10 @@ export function Dashboard() {
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [report, router])
 
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [active])
+
   const engagementTotal = useMemo(() => {
     const engagement = report?.engagement
     if (!engagement) return 0
@@ -205,12 +210,18 @@ export function Dashboard() {
       </div>
 
       <main className="mx-auto w-full max-w-[1180px] px-4 pb-24 sm:px-6 lg:px-8">
-        <section id="overview" className="scroll-mt-24 pt-12">
+        <section id="overview" hidden={active !== 'overview'} className="scroll-mt-24 pt-12">
           <SectionHeading
             icon={Eye}
             title="Overview"
             description="The headline numbers from your export."
           />
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-accent/10 px-5 py-4">
+            <p className="max-w-md text-sm text-text">
+              Save a snapshot of these stats as an image, or grab a ready-to-post Instagram story.
+            </p>
+            <ShareStats report={report} />
+          </div>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile
               label="Followers"
@@ -254,7 +265,7 @@ export function Dashboard() {
           </div>
         </section>
 
-        <section id="social-circle" className="scroll-mt-24 pt-16">
+        <section id="social-circle" hidden={active !== 'social-circle'} className="scroll-mt-24 pt-16">
           <SectionHeading
             icon={Users}
             title="Social circle"
@@ -292,7 +303,7 @@ export function Dashboard() {
           </div>
         </section>
 
-        <section id="engagement" className="scroll-mt-24 pt-16">
+        <section id="engagement" hidden={active !== 'engagement'} className="scroll-mt-24 pt-16">
           <SectionHeading
             icon={Heart}
             title="Engagement"
@@ -387,7 +398,7 @@ export function Dashboard() {
           )}
         </section>
 
-        <section id="conversations" className="scroll-mt-24 pt-16">
+        <section id="conversations" hidden={active !== 'conversations'} className="scroll-mt-24 pt-16">
           <SectionHeading
             icon={MessageCircle}
             title="Conversations"
@@ -423,7 +434,7 @@ export function Dashboard() {
           )}
         </section>
 
-        <section id="content" className="scroll-mt-24 pt-16">
+        <section id="content" hidden={active !== 'content'} className="scroll-mt-24 pt-16">
           <SectionHeading
             icon={Bookmark}
             title="Content"
@@ -446,7 +457,7 @@ export function Dashboard() {
           )}
         </section>
 
-        <section id="about" className="scroll-mt-24 pt-16">
+        <section id="about" hidden={active !== 'about'} className="scroll-mt-24 pt-16">
           <SectionHeading
             icon={Info}
             title="About the data"
