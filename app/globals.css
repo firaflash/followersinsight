@@ -4,16 +4,101 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
-  --color-bg: var(--bg); --color-surface: var(--surface); --color-text: var(--text); --color-text-muted: var(--text-muted); --color-line: var(--line); --color-btn-bg: var(--btn-bg); --color-btn-text: var(--btn-text); --color-danger: var(--danger);
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-line: var(--line);
+  --color-btn-bg: var(--btn-bg);
+  --color-btn-text: var(--btn-text);
+  --color-danger: var(--danger);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-paper: var(--paper);
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
-:root { color-scheme: light; --bg:#fff; --surface:#fafafa; --text:#000; --text-muted:#737373; --line:#dbdbdb; --btn-bg:#000; --btn-text:#fff; --danger:#ed4956; --ig-gradient:linear-gradient(45deg,#feda75 0%,#fa7e1e 25%,#d62976 50%,#962fbf 75%,#4f5bd5 100%); --ig-gradient-text-light:linear-gradient(45deg,#d62976 0%,#962fbf 55%,#4f5bd5 100%); --ig-gradient-text-dark:var(--ig-gradient); }
-[data-theme="dark"] { color-scheme: dark; --bg:#000; --surface:#121212; --text:#fff; --text-muted:#a8a8a8; --line:#262626; --btn-bg:#fff; --btn-text:#000; --danger:#ff6b76; }
-@layer base { * { border-color:var(--line); } html { scroll-behavior:smooth; } body { margin:0; background:var(--bg); color:var(--text); font-family:var(--font-sans); } a,button,[role="button"] { outline-color:var(--text); } :focus-visible { outline:2px solid var(--text); outline-offset:2px; } }
-.ig-border { position:relative; border-radius:20px; }
-.ig-border::before { content:""; position:absolute; inset:0; padding:1.5px; border-radius:inherit; background:var(--ig-gradient); -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; pointer-events:none; }
-.ig-text { color:var(--text); background:var(--ig-gradient-text-light); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
-[data-theme="dark"] .ig-text { background-image:var(--ig-gradient-text-dark); }
-@keyframes slide-in { from { opacity:0; transform:translateY(16px) rotate(0); } to { opacity:1; transform:translateY(0); } }
-.preview-card { animation:slide-in .55s ease-out both; }
-@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
+
+:root {
+  color-scheme: light;
+  --bg: #f3eee4;
+  --surface: #ebe4d5;
+  --paper: #fbf8f1;
+  --text: #16130f;
+  --text-muted: #6a6358;
+  --line: #d8cfbd;
+  --btn-bg: #16130f;
+  --btn-text: #f6f0e4;
+  --danger: #c4261d;
+  --accent: #ff4b1f;
+  --accent-ink: #16130f;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #121110;
+  --surface: #1b1916;
+  --paper: #221f1b;
+  --text: #f3eee4;
+  --text-muted: #a39b8d;
+  --line: #34302a;
+  --btn-bg: #f3eee4;
+  --btn-text: #16130f;
+  --danger: #ff7a70;
+  --accent: #ff6a3d;
+  --accent-ink: #16130f;
+}
+
+@layer base {
+  * { border-color: var(--line); }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.025em; }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+}
+
+/* Marker underline behind a highlighted word */
+.mark {
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-size: 100% 0.28em;
+  background-position: 0 88%;
+  padding: 0 0.05em;
+}
+
+/* Subtle paper grain */
+.grain::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Dashed drop zone with crop-mark corners */
+.dropzone { background-image: none; border: 1.5px dashed var(--text-muted); border-radius: 18px; }
+.dropzone[data-active='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes bar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.rise { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.bar { transform-origin: bottom; animation: bar 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
