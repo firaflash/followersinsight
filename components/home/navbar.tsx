@@ -1,15 +1,16 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Code2, Menu, X } from 'lucide-react'
+import { ArrowUpRight, Menu, X } from 'lucide-react'
 import { ThemeToggle } from './theme-toggle'
+import { Wordmark } from '@/components/brand/logo'
 import { GITHUB_URL } from '@/lib/site'
 
 const links = [
-  ['How it works', '#how-it-works'],
-  ['Privacy', '#privacy'],
-  ['About', '#about'],
-  ['Contact', '#contact'],
+  ['How it works', '/#how-it-works'],
+  ['Privacy', '/#privacy'],
+  ['FAQ', '/#faq'],
+  ['Contact', '/#contact'],
 ] as const
 
 export function Navbar() {
@@ -28,40 +29,56 @@ export function Navbar() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [open])
 
-  const closeMenu = () => setOpen(false)
+  const close = () => setOpen(false)
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg">
-      <div className="mx-auto flex min-h-16 max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6">
-        <a href="#top" className="ig-text text-[22px] font-bold tracking-[-.02em]" onClick={closeMenu}>
-          Instagram-Insight
-        </a>
-        <nav className="hidden items-center gap-6 text-sm text-text-muted md:flex" aria-label="Primary navigation">
-          {links.map(([label, href]) => <a key={href} href={href} className="hover:text-text">{label}</a>)}
+    <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 px-5 sm:px-8">
+        <a href="/" aria-label="Instagram-Insight home" onClick={close}><Wordmark /></a>
+
+        <nav className="hidden items-center gap-1 md:flex" aria-label="Primary navigation">
+          {links.map(([label, href]) => (
+            <a key={href} href={href} className="rounded-full px-4 py-2 text-sm text-text-muted transition hover:bg-surface hover:text-text">
+              {label}
+            </a>
+          ))}
         </nav>
-        <div className="flex items-center gap-2">
-          <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="hidden items-center gap-2 rounded-full border border-line px-3 py-2 text-sm hover:bg-surface sm:flex">
-            <Code2 aria-hidden="true" /> GitHub
-          </a>
+
+        <div className="flex items-center gap-1.5">
           <ThemeToggle />
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="hidden items-center gap-1.5 rounded-full bg-btn-bg px-4 py-2 text-sm font-medium text-btn-text transition hover:opacity-85 sm:inline-flex"
+          >
+            GitHub <ArrowUpRight className="size-4" aria-hidden="true" />
+          </a>
           <button
             ref={triggerRef}
             type="button"
-            className="inline-flex size-10 items-center justify-center rounded-full border border-line md:hidden"
+            className="inline-flex size-10 items-center justify-center rounded-full hover:bg-surface md:hidden"
             aria-expanded={open}
             aria-controls="mobile-navigation"
             aria-label={open ? 'Close menu' : 'Open menu'}
-            onClick={() => setOpen(value => !value)}
+            onClick={() => setOpen(v => !v)}
           >
             {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           </button>
         </div>
       </div>
+
       {open && (
-        <nav id="mobile-navigation" className="border-t border-line bg-bg px-4 py-4 md:hidden" aria-label="Mobile navigation">
-          <div className="mx-auto flex max-w-[1120px] flex-col gap-1">
-            {links.map(([label, href]) => <a key={href} href={href} className="rounded-lg px-3 py-3 text-text-muted hover:bg-surface hover:text-text" onClick={closeMenu}>{label}</a>)}
-            <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="rounded-lg px-3 py-3 text-text-muted hover:bg-surface hover:text-text" onClick={closeMenu}>GitHub</a>
+        <nav id="mobile-navigation" className="border-t border-line bg-bg px-5 py-4 md:hidden" aria-label="Mobile navigation">
+          <div className="mx-auto flex max-w-[1180px] flex-col">
+            {links.map(([label, href]) => (
+              <a key={href} href={href} onClick={close} className="border-b border-line py-4 font-display text-xl">
+                {label}
+              </a>
+            ))}
+            <a href={GITHUB_URL} target="_blank" rel="noreferrer" onClick={close} className="py-4 font-display text-xl">
+              GitHub ↗
+            </a>
           </div>
         </nav>
       )}
