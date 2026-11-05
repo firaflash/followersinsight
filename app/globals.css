@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-text: var(--text); --color-text-muted: var(--text-muted); --color-line: var(--line); --color-btn-bg: var(--btn-bg); --color-btn-text: var(--btn-text); --color-danger: var(--danger);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+:root { color-scheme: light; --bg:#fff; --surface:#fafafa; --text:#000; --text-muted:#737373; --line:#dbdbdb; --btn-bg:#000; --btn-text:#fff; --danger:#ed4956; --ig-gradient:linear-gradient(45deg,#feda75 0%,#fa7e1e 25%,#d62976 50%,#962fbf 75%,#4f5bd5 100%); --ig-gradient-text-light:linear-gradient(45deg,#d62976 0%,#962fbf 55%,#4f5bd5 100%); --ig-gradient-text-dark:var(--ig-gradient); }
+[data-theme="dark"] { color-scheme: dark; --bg:#000; --surface:#121212; --text:#fff; --text-muted:#a8a8a8; --line:#262626; --btn-bg:#fff; --btn-text:#000; --danger:#ff6b76; }
+@layer base { * { border-color:var(--line); } html { scroll-behavior:smooth; } body { margin:0; background:var(--bg); color:var(--text); font-family:var(--font-sans); } a,button,[role="button"] { outline-color:var(--text); } :focus-visible { outline:2px solid var(--text); outline-offset:2px; } }
+.ig-border { position:relative; border-radius:20px; }
+.ig-border::before { content:""; position:absolute; inset:0; padding:1.5px; border-radius:inherit; background:var(--ig-gradient); -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; pointer-events:none; }
+.ig-text { color:var(--text); background:var(--ig-gradient-text-light); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+[data-theme="dark"] .ig-text { background-image:var(--ig-gradient-text-dark); }
+@keyframes slide-in { from { opacity:0; transform:translateY(16px) rotate(0); } to { opacity:1; transform:translateY(0); } }
+.preview-card { animation:slide-in .55s ease-out both; }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
