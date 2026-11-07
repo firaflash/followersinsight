@@ -15,6 +15,9 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-paper: var(--paper);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
@@ -33,6 +36,9 @@
   --danger: #c4261d;
   --accent: #ff4b1f;
   --accent-ink: #16130f;
+  --chart-1: #ff4b1f;
+  --chart-2: #16130f;
+  --chart-3: #d2a56b;
 }
 [data-theme='dark'] {
   color-scheme: dark;
@@ -47,6 +53,9 @@
   --danger: #ff7a70;
   --accent: #ff6a3d;
   --accent-ink: #16130f;
+  --chart-1: #ff6a3d;
+  --chart-2: #f3eee4;
+  --chart-3: #8a6f4d;
 }
 
 @layer base {
@@ -89,6 +98,23 @@
 /* Dashed drop zone with crop-mark corners */
 .dropzone { background-image: none; border: 1.5px dashed var(--text-muted); border-radius: 18px; }
 .dropzone[data-active='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+
+/* Dashboard surfaces */
+.card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 4%, transparent);
+}
+.hero-glow {
+  background:
+    radial-gradient(60% 120% at 100% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%),
+    var(--paper);
+}
+
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.grow-x { transform-origin: left; animation: grow-x 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes draw { from { stroke-dashoffset: var(--len, 100); } to { stroke-dashoffset: 0; } }
 
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes bar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
