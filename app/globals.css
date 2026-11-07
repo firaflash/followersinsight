@@ -121,10 +121,84 @@
 .rise { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .bar { transform-origin: bottom; animation: bar 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
+/* ---------- Wrapped story deck ---------- */
+/* The deck is its own dark theatre, independent of the site theme. */
+.wrapped-stage {
+  color-scheme: dark;
+  --bg: #100f0e;
+  --surface: #191715;
+  --paper: #201d1a;
+  --text: #f3eee4;
+  --text-muted: #a39b8d;
+  --line: #332f29;
+  --btn-bg: #f3eee4;
+  --btn-text: #16130f;
+  --danger: #ff7a70;
+  --accent: #ff6a3d;
+  --accent-ink: #16130f;
+  --chart-1: #ff6a3d;
+  --chart-2: #f3eee4;
+  --chart-3: #8a6f4d;
+  color: var(--text);
+  background:
+    radial-gradient(65% 55% at 8% -10%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 62%),
+    radial-gradient(55% 50% at 102% 104%, color-mix(in srgb, var(--chart-3) 7%, transparent), transparent 62%),
+    #0a0908;
+}
+
+.wrapped-slide {
+  --tone: var(--accent);
+  background:
+    radial-gradient(120% 78% at 50% -12%, color-mix(in srgb, var(--tone) 26%, transparent), transparent 62%),
+    radial-gradient(95% 65% at 50% 112%, color-mix(in srgb, var(--tone) 9%, transparent), transparent 66%),
+    var(--bg);
+}
+.wrapped-slide[data-tone='ink'] { --tone: color-mix(in srgb, var(--accent) 58%, var(--text)); }
+.wrapped-slide[data-tone='sand'] { --tone: color-mix(in srgb, var(--chart-3) 72%, var(--accent)); }
+
+.wrapped-ghost {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 0.72;
+  letter-spacing: -0.06em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--tone) 30%, transparent);
+  opacity: 0.5;
+  user-select: none;
+}
+
+@keyframes wrapped-in {
+  from { opacity: 0; transform: translateY(22px) scale(0.988); }
+  to { opacity: 1; transform: none; }
+}
+.wrapped-in { animation: wrapped-in 0.5s cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+
+.stagger > * { animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.stagger > *:nth-child(1) { animation-delay: 0.08s; }
+.stagger > *:nth-child(2) { animation-delay: 0.14s; }
+.stagger > *:nth-child(3) { animation-delay: 0.2s; }
+.stagger > *:nth-child(4) { animation-delay: 0.26s; }
+.stagger > *:nth-child(5) { animation-delay: 0.32s; }
+.stagger > *:nth-child(6) { animation-delay: 0.38s; }
+
+@keyframes wrapped-timer { from { width: 0%; } to { width: 100%; } }
+.wrapped-timer { animation: wrapped-timer var(--wrapped-duration, 3500ms) linear forwards; }
+
+@keyframes drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -18px, 0) scale(1.04); }
+}
+.drift { animation: drift 14s ease-in-out infinite; }
+
+.hide-scrollbar { scrollbar-width: none; }
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  /* The story timer drives navigation, so it must keep its real duration. */
+  .wrapped-timer { animation-duration: var(--wrapped-duration, 3500ms) !important; }
 }

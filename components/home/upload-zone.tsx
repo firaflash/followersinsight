@@ -2,15 +2,91 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Check, FileArchive, FileUp, Info, LayoutDashboard, Lock, Minus, RotateCcw, TriangleAlert, X } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  ChevronRight,
+  FileArchive,
+  FileUp,
+  Lock,
+  Minus,
+  RotateCcw,
+  Sparkles,
+  TriangleAlert,
+  X,
+} from 'lucide-react'
 import { INSPECT_STEPS, useUploadFlow } from './use-upload-flow'
 import { useReport } from '@/components/report/report-provider'
 import { buildSampleReport } from '@/lib/sample/sample-report'
+import { cn } from '@/lib/utils'
 
 const primaryBtn =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-7 font-semibold text-accent-ink transition hover:brightness-95 active:translate-y-px'
+  'inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-7 font-semibold text-accent-ink shadow-[0_18px_40px_-20px_var(--accent)] transition hover:brightness-95 active:translate-y-px'
 const ghostBtn =
-  'inline-flex h-11 items-center justify-center gap-2 rounded-full border border-text/20 px-5 text-sm font-medium transition hover:bg-surface'
+  'inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line px-5 text-sm font-medium transition hover:bg-surface'
+
+function ProgressRing({ value }: { value: number }) {
+  const r = 26
+  const c = 2 * Math.PI * r
+  return (
+    <span className="relative grid size-16 shrink-0 place-items-center" role="img" aria-label={`${Math.round(value * 100)} percent`}>
+      <svg viewBox="0 0 64 64" className="absolute size-full -rotate-90" aria-hidden="true">
+        <circle cx="32" cy="32" r={r} fill="none" stroke="var(--line)" strokeWidth="5" />
+        <circle
+          cx="32"
+          cy="32"
+          r={r}
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - Math.min(1, Math.max(0, value)))}
+          className="transition-[stroke-dashoffset] duration-500 ease-out"
+        />
+      </svg>
+      <span className="font-mono text-sm font-semibold tabular-nums">{Math.round(value * 100)}%</span>
+    </span>
+  )
+}
+
+function Journey({ active }: { active: 1 | 2 | 3 }) {
+  const steps = ['Upload', 'Wrapped', 'Dashboard']
+  return (
+    <ol className="flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.12em]">
+      {steps.map((label, i) => {
+        const step = (i + 1) as 1 | 2 | 3
+        const done = step < active
+        const current = step === active
+        return (
+          <li key={label} className="flex items-center gap-1">
+            {i > 0 ? <ChevronRight className="size-3 text-text-muted/45" aria-hidden="true" /> : null}
+            <span
+              className={cn(
+                'inline-flex items-center gap-1.5',
+                current ? 'text-text' : 'text-text-muted/65',
+              )}
+            >
+              <span
+                className={cn(
+                  'grid size-4 place-items-center rounded-full text-[9px] font-semibold',
+                  current
+                    ? 'bg-accent text-accent-ink'
+                    : done
+                      ? 'bg-text/15 text-text'
+                      : 'border border-line text-text-muted',
+                )}
+              >
+                {done ? <Check className="size-2.5" aria-hidden="true" /> : step}
+              </span>
+              {label}
+            </span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
 
 export function UploadZone() {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -32,9 +108,10 @@ export function UploadZone() {
     router.push(route)
   }
   const clickable = flow.state === 'idle' || flow.state === 'selected' || flow.state === 'error'
+  const progressed = flow.state === 'inspected'
 
   return (
-    <div className="mt-10 max-w-[560px]">
+    <div className="mt-10 max-w-[580px]">
       <div
         role="button"
         tabIndex={0}
@@ -57,8 +134,17 @@ export function UploadZone() {
           setDragging(false)
           flow.selectFile(e.dataTransfer.files[0])
         }}
-        className="dropzone cursor-pointer bg-paper/60 p-6 transition sm:p-8"
+        className={cn(
+          'dropzone group relative overflow-hidden bg-paper/60 p-6 transition sm:p-8',
+          clickable && 'cursor-pointer',
+        )}
       >
+        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-accent/10 blur-2xl transition group-hover:bg-accent/20" />
+        <span aria-hidden="true" className="pointer-events-none absolute left-3 top-3 size-3 border-l border-t border-text/20" />
+        <span aria-hidden="true" className="pointer-events-none absolute right-3 top-3 size-3 border-r border-t border-text/20" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-3 left-3 size-3 border-b border-l border-text/20" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-3 size-3 border-b border-r border-text/20" />
+
         <input
           ref={inputRef}
           type="file"
@@ -68,29 +154,47 @@ export function UploadZone() {
         />
 
         {flow.state === 'idle' && (
-          <div className="flex min-h-[220px] flex-col items-center justify-center text-center">
-            <span className="mb-5 flex size-14 items-center justify-center rounded-full bg-text text-bg">
-              <FileUp className="size-6" aria-hidden="true" />
+          <div className="relative flex min-h-[248px] flex-col items-center justify-center text-center">
+            <span className="relative mb-6 inline-flex">
+              <span aria-hidden="true" className="absolute -inset-3 rounded-3xl bg-accent/15 blur-xl" />
+              <span className="relative flex size-14 items-center justify-center rounded-2xl bg-text text-bg shadow-lg">
+                <FileUp className="size-6" aria-hidden="true" />
+              </span>
+              <span className="absolute -bottom-2 -right-3 rounded-md border border-line bg-paper px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-text-muted">
+                zip
+              </span>
             </span>
-            <p className="font-display text-2xl font-semibold">Drop your Instagram ZIP</p>
+            <p className="font-display text-2xl font-semibold">Drop your Instagram export</p>
             <p className="mt-1.5 text-text-muted">
               or{' '}
               <span className="text-text underline decoration-accent decoration-2 underline-offset-4">
                 browse your files
               </span>
             </p>
-            <p className="mt-6 inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-text-muted">
+
+            <ul className="mt-6 flex flex-wrap justify-center gap-1.5" aria-label="Sections the export can include">
+              {['Followers', 'Likes', 'Stories', 'Messages'].map((label) => (
+                <li
+                  key={label}
+                  className="rounded-full border border-line/80 bg-paper/70 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-text-muted"
+                >
+                  {label}
+                </li>
+              ))}
+            </ul>
+
+            <p className="mt-5 inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
               <Lock className="size-3.5" aria-hidden="true" /> Read in your browser · never uploaded
             </p>
           </div>
         )}
 
         {flow.state === 'error' && (
-          <div className="flex min-h-[220px] flex-col items-center justify-center text-center" role="alert">
+          <div className="relative flex min-h-[248px] flex-col items-center justify-center text-center" role="alert">
             <span className="mb-4 flex size-12 items-center justify-center rounded-full border-2 border-danger text-danger">
               <X aria-hidden="true" />
             </span>
-            <p className="text-lg font-semibold text-danger">{flow.error}</p>
+            <p className="max-w-sm text-lg font-semibold text-danger">{flow.error}</p>
             <button type="button" className={`${ghostBtn} mt-6`} onClick={stop(flow.reset)}>
               <RotateCcw className="size-4" aria-hidden="true" /> Try again
             </button>
@@ -98,46 +202,46 @@ export function UploadZone() {
         )}
 
         {flow.state === 'selected' && flow.file && (
-          <div className="flex min-h-[220px] flex-col justify-center">
-            <div className="flex items-center gap-4 rounded-xl border border-line bg-paper p-4">
-              <span className="flex size-11 items-center justify-center rounded-lg bg-surface">
+          <div className="relative flex min-h-[248px] flex-col justify-center">
+            <div className="flex items-center gap-4 rounded-2xl border border-line bg-paper p-4">
+              <span className="flex size-12 items-center justify-center rounded-xl bg-surface">
                 <FileArchive aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{flow.file.name}</p>
-                <p className="mt-0.5 font-mono text-xs text-text-muted">{size(flow.file.size)} · ready</p>
+                <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-text-muted">
+                  {size(flow.file.size)} · ZIP archive
+                </p>
               </div>
               <button
                 aria-label="Remove selected file"
-                className="rounded-full p-2 text-text-muted hover:bg-surface hover:text-text"
+                className="rounded-full p-2 text-text-muted transition hover:bg-surface hover:text-text"
                 onClick={stop(flow.reset)}
               >
                 <X className="size-5" />
               </button>
             </div>
-            <button type="button" className={`${primaryBtn} mt-5 w-full`} onClick={stop(flow.start)}>
-              Generate my Wrapped <ArrowRight className="size-5" aria-hidden="true" />
+            <button type="button" className={`${primaryBtn} mt-4 w-full`} onClick={stop(flow.start)}>
+              Analyze my export <ArrowRight className="size-5" aria-hidden="true" />
             </button>
+            <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
+              <Lock className="mr-1.5 inline size-3" aria-hidden="true" />
+              Nothing leaves your device
+            </p>
           </div>
         )}
 
         {flow.state === 'inspecting' && flow.file && (
-          <div className="flex min-h-[220px] flex-col justify-center" role="status" aria-live="polite">
-            <div className="flex items-center gap-3">
-              <span className="flex size-11 items-center justify-center rounded-lg bg-surface">
-                <FileArchive aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="truncate font-medium">{flow.file.name}</p>
-                <p className="font-mono text-xs text-text-muted">{size(flow.file.size)} · reading locally</p>
+          <div className="relative flex min-h-[248px] flex-col justify-center" role="status" aria-live="polite">
+            <div className="flex items-center gap-4">
+              <ProgressRing value={(flow.step + 1) / INSPECT_STEPS.length} />
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-lg font-semibold">Reading your export…</p>
+                <p className="mt-0.5 truncate font-mono text-[11px] text-text-muted">{flow.file.name}</p>
+                <p className="mt-1 text-xs text-text-muted">Everything happens locally in this tab.</p>
               </div>
             </div>
-            <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-surface">
-              <div
-                className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out"
-                style={{ width: `${((flow.step + 1) / INSPECT_STEPS.length) * 100}%` }}
-              />
-            </div>
+
             <ol className="mt-5 space-y-2.5 text-sm">
               {INSPECT_STEPS.map((label, i) => {
                 const done = i < flow.step
@@ -145,10 +249,16 @@ export function UploadZone() {
                 return (
                   <li
                     key={label}
-                    className={`flex items-center gap-3 transition ${done || current ? 'text-text' : 'text-text-muted/60'}`}
+                    className={cn(
+                      'flex items-center gap-3 transition',
+                      done || current ? 'text-text' : 'text-text-muted/55',
+                    )}
                   >
                     <span
-                      className={`flex size-5 items-center justify-center rounded-full ${done ? 'bg-accent text-accent-ink' : 'border border-line'}`}
+                      className={cn(
+                        'flex size-5 shrink-0 items-center justify-center rounded-full',
+                        done ? 'bg-accent text-accent-ink' : 'border border-line',
+                      )}
                     >
                       {done ? (
                         <Check className="size-3" aria-hidden="true" />
@@ -165,14 +275,14 @@ export function UploadZone() {
         )}
 
         {flow.state === 'inspected' && flow.file && flow.result && (
-          <div className="flex min-h-[220px] flex-col justify-center" role="status">
-            <div className="flex items-center gap-3">
-              <span className="flex size-11 items-center justify-center rounded-full bg-accent text-accent-ink">
+          <div className="relative flex min-h-[248px] flex-col justify-center" role="status">
+            <div className="flex items-center gap-4">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink">
                 <Check className="size-5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <p className="font-display text-xl font-semibold">Archive read</p>
-                <p className="truncate font-mono text-xs text-text-muted">
+                <p className="truncate font-mono text-[11px] text-text-muted">
                   {flow.file.name} · {new Intl.NumberFormat('en-US').format(flow.result.entryCount)} files
                 </p>
               </div>
@@ -200,7 +310,10 @@ export function UploadZone() {
               ).map(([label, found]) => (
                 <li
                   key={label}
-                  className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 ${found ? 'border-accent/40 bg-accent/10' : 'border-line text-text-muted'}`}
+                  className={cn(
+                    'flex items-center gap-2 rounded-lg border px-2.5 py-2',
+                    found ? 'border-accent/40 bg-accent/10' : 'border-line text-text-muted',
+                  )}
                 >
                   {found ? (
                     <Check className="size-4 shrink-0 text-accent" aria-hidden="true" />
@@ -213,35 +326,40 @@ export function UploadZone() {
               ))}
             </ul>
 
-            <p className="mt-4 flex items-start gap-2 text-sm text-text-muted">
-              <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              Reading your real numbers isn&apos;t built yet, so nothing from this file is analyzed. Preview the
-              dashboard with sample data instead.
+            <p className="mt-4 flex items-start gap-2 rounded-xl border border-dashed border-line bg-surface/40 px-3 py-2.5 text-xs leading-5 text-text-muted">
+              <Sparkles className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+              Real analysis is still being built. Next you&apos;ll see the Wrapped with sample numbers, then the full
+              dashboard layout.
             </p>
 
-            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+            <button type="button" className={`${primaryBtn} mt-4 w-full`} onClick={stop(() => loadSample('/wrapped'))}>
+              Open my Wrapped <ArrowRight className="size-5" aria-hidden="true" />
+            </button>
+            <div className="mt-3 text-center">
               <button
                 type="button"
-                className={`${primaryBtn} flex-1`}
-                onClick={stop(() => loadSample('/dashboard'))}
+                className="text-sm font-medium text-text-muted underline-offset-4 transition hover:text-text hover:underline"
+                onClick={stop(flow.reset)}
               >
-                <LayoutDashboard className="size-5" aria-hidden="true" /> Preview the dashboard
-              </button>
-              <button type="button" className={ghostBtn} onClick={stop(flow.reset)}>
-                <RotateCcw className="size-4" aria-hidden="true" /> Different file
+                Use a different file
               </button>
             </div>
           </div>
         )}
       </div>
 
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <span className="font-mono text-xs uppercase tracking-wider text-text-muted">
-          No account · no login · no upload
-        </span>
-        <button type="button" className={ghostBtn} onClick={() => loadSample()}>
-          Try sample data
-        </button>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <Journey active={progressed ? 2 : 1} />
+        {flow.state === 'idle' || flow.state === 'error' ? (
+          <button type="button" className={ghostBtn} onClick={() => loadSample()}>
+            <Sparkles className="size-4" aria-hidden="true" /> Try sample data
+          </button>
+        ) : (
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
+            <Lock className="mr-1.5 inline size-3" aria-hidden="true" />
+            No account · no login
+          </span>
+        )}
       </div>
     </div>
   )

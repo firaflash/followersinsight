@@ -91,3 +91,28 @@ export interface InsightReport {
   milestones: Milestone[];
   notes: string[]; // data-quality caveats shown on the "About this data" tab
 }
+
+// View model for the /results showcase page. Sample data only; new work should
+// build an `InsightReport` above and derive what a section needs from its parts.
+
+export interface Person {
+  username: string;
+}
+
+export interface Insights {
+  account: { username: string; year: number };
+  followers: number;
+  following: number;
+  mutuals: number;
+  notFollowingBack: Person[]; // you follow them, they don't follow you
+  youDontFollowBack: Person[]; // they follow you, you don't follow them
+  monthly: {
+    likes: number[]; // 12 values, January first
+    storyReplies: number[];
+    messages: number[];
+  };
+  heatmap: number[][]; // 7 rows, Sunday first; 24 normalized 0..1 values per row
+  stories: { viewed: number; reacted: number; replied: number };
+  saved: number;
+  topAccounts: RankedAccount[];
+}

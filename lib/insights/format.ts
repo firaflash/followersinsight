@@ -36,8 +36,24 @@ export const WEEKDAY_LABELS = [
 
 export const WEEKDAY_ABBR = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const
 
+export const MONTHS = MONTH_LABELS
+
+export const MONTHS_SHORT = MONTH_LABELS.map((month) => month.slice(0, 3))
+
+export const DAYS = WEEKDAY_ABBR
+
+export const DAYS_LONG = WEEKDAY_LABELS
+
+/** Shorthand for `formatNumber`. */
+export const fmt = (value: number): string => numberFormatter.format(value)
+
+/** Shorthand for `formatNumber`. */
 export function formatNumber(value: number): string {
   return numberFormatter.format(value)
+}
+
+export function sum(values: number[]): number {
+  return values.reduce((total, value) => total + value, 0)
 }
 
 export function formatDate(ms: number | null): string {
