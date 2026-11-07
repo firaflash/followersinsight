@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { ArrowRight, Check, FileArchive, FileUp, Loader2, Lock, RotateCcw, X } from 'lucide-react'
 import { useUploadFlow } from './use-upload-flow'
@@ -97,16 +98,16 @@ export function UploadZone() {
           <div className="flex min-h-[220px] flex-col items-center justify-center text-center">
             <span className="mb-4 flex size-14 items-center justify-center rounded-full bg-accent text-accent-ink"><Check className="size-6" aria-hidden="true" /></span>
             <p className="font-display text-2xl font-semibold">Your year is ready.</p>
-            <button type="button" className={`${primaryBtn} mt-6`} onClick={e => e.stopPropagation()}>
+            <Link href="/results" className={`${primaryBtn} mt-6`} onClick={e => e.stopPropagation()}>
               View my Wrapped <ArrowRight className="size-5" aria-hidden="true" />
-            </button>
+            </Link>
           </div>
         )}
       </div>
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <span className="font-mono text-xs uppercase tracking-wider text-text-muted">No account · no login · no upload</span>
-        <button type="button" className={ghostBtn} onClick={flow.start}>Try with sample data</button>
+        <Link href="/results" className={ghostBtn}>Try with sample data</Link>
       </div>
     </div>
   )
