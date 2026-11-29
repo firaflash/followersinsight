@@ -9,7 +9,7 @@ const items = [
 
 export function PrivacySection() {
   return (
-    <section id="privacy" className="mx-auto max-w-[1180px] px-5 py-24 sm:px-8">
+    <section id="privacy" className="mx-auto max-w-295 px-5 py-24 sm:px-8">
       <div className="grid gap-12 lg:grid-cols-[.8fr_1.2fr]">
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">Privacy</p>

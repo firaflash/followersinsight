@@ -105,13 +105,13 @@ export function UploadZone() {
 
   const loadSample = (route: '/wrapped' | '/dashboard' = '/wrapped') => {
     setReport(buildSampleReport())
-    router.push(route)
+    router.push(route) 
   }
   const clickable = flow.state === 'idle' || flow.state === 'selected' || flow.state === 'error'
   const progressed = flow.state === 'inspected'
 
   return (
-    <div className="mt-10 max-w-[580px]">
+    <div className="mt-10 max-w-145">
       <div
         role="button"
         tabIndex={0}
@@ -154,7 +154,7 @@ export function UploadZone() {
         />
 
         {flow.state === 'idle' && (
-          <div className="relative flex min-h-[248px] flex-col items-center justify-center text-center">
+          <div className="relative flex min-h-62 flex-col items-center justify-center text-center">
             <span className="relative mb-6 inline-flex">
               <span aria-hidden="true" className="absolute -inset-3 rounded-3xl bg-accent/15 blur-xl" />
               <span className="relative flex size-14 items-center justify-center rounded-2xl bg-text text-bg shadow-lg">
@@ -190,7 +190,7 @@ export function UploadZone() {
         )}
 
         {flow.state === 'error' && (
-          <div className="relative flex min-h-[248px] flex-col items-center justify-center text-center" role="alert">
+          <div className="relative flex min-h-62 flex-col items-center justify-center text-center" role="alert">
             <span className="mb-4 flex size-12 items-center justify-center rounded-full border-2 border-danger text-danger">
               <X aria-hidden="true" />
             </span>
@@ -202,7 +202,7 @@ export function UploadZone() {
         )}
 
         {flow.state === 'selected' && flow.file && (
-          <div className="relative flex min-h-[248px] flex-col justify-center">
+          <div className="relative flex min-h-62 flex-col justify-center">
             <div className="flex items-center gap-4 rounded-2xl border border-line bg-paper p-4">
               <span className="flex size-12 items-center justify-center rounded-xl bg-surface">
                 <FileArchive aria-hidden="true" />
@@ -232,7 +232,7 @@ export function UploadZone() {
         )}
 
         {flow.state === 'inspecting' && flow.file && (
-          <div className="relative flex min-h-[248px] flex-col justify-center" role="status" aria-live="polite">
+          <div className="relative flex min-h-62 flex-col justify-center" role="status" aria-live="polite">
             <div className="flex items-center gap-4">
               <ProgressRing value={(flow.step + 1) / INSPECT_STEPS.length} />
               <div className="min-w-0 flex-1">
@@ -275,7 +275,7 @@ export function UploadZone() {
         )}
 
         {flow.state === 'inspected' && flow.file && flow.result && (
-          <div className="relative flex min-h-[248px] flex-col justify-center" role="status">
+          <div className="relative flex min-h-62 flex-col justify-center" role="status">
             <div className="flex items-center gap-4">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink">
                 <Check className="size-5" aria-hidden="true" />
