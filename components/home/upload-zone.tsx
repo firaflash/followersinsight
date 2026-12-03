@@ -15,9 +15,10 @@ import {
   TriangleAlert,
   X,
 } from 'lucide-react'
-import { INSPECT_STEPS, useUploadFlow } from './use-upload-flow'
+import { INSPECT_STEPS, PROCESS_STEPS, useUploadFlow } from './use-upload-flow'
 import { useReport } from '@/components/report/report-provider'
 import { buildSampleReport } from '@/lib/sample/sample-report'
+import type { InsightReport } from '@/lib/insights/types'
 import { cn } from '@/lib/utils'
 
 const primaryBtn =
@@ -47,6 +48,40 @@ function ProgressRing({ value }: { value: number }) {
       </svg>
       <span className="font-mono text-sm font-semibold tabular-nums">{Math.round(value * 100)}%</span>
     </span>
+  )
+}
+
+function StepList({ steps, current }: { steps: readonly string[]; current: number }) {
+  return (
+    <ol className="mt-5 space-y-2.5 text-sm">
+      {steps.map((label, i) => {
+        const done = i < current
+        const active = i === current
+        return (
+          <li
+            key={label}
+            className={cn(
+              'flex items-center gap-3 transition',
+              done || active ? 'text-text' : 'text-text-muted/55',
+            )}
+          >
+            <span
+              className={cn(
+                'flex size-5 shrink-0 items-center justify-center rounded-full',
+                done ? 'bg-accent text-accent-ink' : 'border border-line',
+              )}
+            >
+              {done ? (
+                <Check className="size-3" aria-hidden="true" />
+              ) : active ? (
+                <span className="size-3 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+              ) : null}
+            </span>
+            {label}
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
@@ -91,9 +126,14 @@ function Journey({ active }: { active: 1 | 2 | 3 }) {
 export function UploadZone() {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
-  const flow = useUploadFlow()
   const router = useRouter()
   const { setReport } = useReport()
+  const flow = useUploadFlow()
+  // Called only with a finished report from the current run: store it, then navigate
+  const openReport = (report: InsightReport) => {
+    setReport(report)
+    router.push('/wrapped')
+  }
 
   const choose = () => inputRef.current?.click()
   const size = (n: number) =>
@@ -108,18 +148,23 @@ export function UploadZone() {
     router.push(route) 
   }
   const clickable = flow.state === 'idle' || flow.state === 'selected' || flow.state === 'error'
-  const progressed = flow.state === 'inspected'
+  // Only the idle drop zone is itself a button; in other states it contains buttons of its own,
+  // and a role="button" element must not contain interactive content
+  const zoneIsButton = flow.state === 'idle'
+  const progressed = flow.state === 'inspected' || flow.state === 'processing' || flow.state === 'complete'
+  const formatCount = (n: number) => new Intl.NumberFormat('en-US').format(n)
+  const processStep = flow.progress?.stage === 'extracting' ? 0 : flow.progress?.stage === 'building' ? 1 : PROCESS_STEPS.length
 
   return (
     <div className="mt-10 max-w-145">
       <div
-        role="button"
-        tabIndex={0}
-        aria-label="Upload Instagram ZIP export"
+        role={zoneIsButton ? 'button' : undefined}
+        tabIndex={zoneIsButton ? 0 : undefined}
+        aria-label={zoneIsButton ? 'Upload Instagram ZIP export' : undefined}
         data-active={dragging}
         onClick={clickable ? choose : undefined}
         onKeyDown={(e) => {
-          if (clickable && (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
+          if (zoneIsButton && (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
             e.preventDefault()
             choose()
           }
@@ -150,7 +195,13 @@ export function UploadZone() {
           type="file"
           accept=".zip,application/zip"
           className="sr-only"
-          onChange={(e) => flow.selectFile(e.target.files?.[0])}
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(e) => {
+            flow.selectFile(e.target.files?.[0])
+            // Clear the input so choosing the same file again still fires a change event
+            e.target.value = ''
+          }}
         />
 
         {flow.state === 'idle' && (
@@ -242,35 +293,10 @@ export function UploadZone() {
               </div>
             </div>
 
-            <ol className="mt-5 space-y-2.5 text-sm">
-              {INSPECT_STEPS.map((label, i) => {
-                const done = i < flow.step
-                const current = i === flow.step
-                return (
-                  <li
-                    key={label}
-                    className={cn(
-                      'flex items-center gap-3 transition',
-                      done || current ? 'text-text' : 'text-text-muted/55',
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'flex size-5 shrink-0 items-center justify-center rounded-full',
-                        done ? 'bg-accent text-accent-ink' : 'border border-line',
-                      )}
-                    >
-                      {done ? (
-                        <Check className="size-3" aria-hidden="true" />
-                      ) : current ? (
-                        <span className="size-3 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-                      ) : null}
-                    </span>
-                    {label}
-                  </li>
-                )
-              })}
-            </ol>
+            <StepList steps={INSPECT_STEPS} current={flow.step} />
+            <button type="button" className={`${ghostBtn} mt-6 self-center`} onClick={stop(flow.cancel)}>
+              <X className="size-4" aria-hidden="true" /> Cancel
+            </button>
           </div>
         )}
 
@@ -326,13 +352,7 @@ export function UploadZone() {
               ))}
             </ul>
 
-            <p className="mt-4 flex items-start gap-2 rounded-xl border border-dashed border-line bg-surface/40 px-3 py-2.5 text-xs leading-5 text-text-muted">
-              <Sparkles className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
-              Real analysis is still being built. Next you&apos;ll see the Wrapped with sample numbers, then the full
-              dashboard layout.
-            </p>
-
-            <button type="button" className={`${primaryBtn} mt-4 w-full`} onClick={stop(() => loadSample('/wrapped'))}>
+            <button type="button" className={`${primaryBtn} mt-4 w-full`} onClick={stop(() => flow.analyze(openReport))}>
               Open my Wrapped <ArrowRight className="size-5" aria-hidden="true" />
             </button>
             <div className="mt-3 text-center">
@@ -344,6 +364,34 @@ export function UploadZone() {
                 Use a different file
               </button>
             </div>
+          </div>
+        )}
+
+        {(flow.state === 'processing' || flow.state === 'complete') && flow.file && flow.progress && (
+          <div className="relative flex min-h-62 flex-col justify-center">
+            <div className="flex items-center gap-4">
+              <ProgressRing value={flow.progress.percent / 100} />
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-lg font-semibold" role="status" aria-live="polite">
+                  {flow.state === 'complete' ? 'Your report is ready' : 'Analyzing your export…'}
+                </p>
+                <p className="mt-0.5 truncate font-mono text-[11px] text-text-muted">{flow.file.name}</p>
+                <p className="mt-1 text-xs text-text-muted">
+                  {flow.state === 'complete'
+                    ? 'Opening your Wrapped…'
+                    : flow.progress.stage === 'extracting' && flow.progress.total > 0
+                      ? `Checked ${formatCount(flow.progress.done)} of ${formatCount(flow.progress.total)} files, locally in this tab.`
+                      : 'Everything happens locally in this tab.'}
+                </p>
+              </div>
+            </div>
+
+            <StepList steps={PROCESS_STEPS} current={processStep} />
+            {flow.state === 'processing' ? (
+              <button type="button" className={`${ghostBtn} mt-6 self-center`} onClick={stop(flow.cancel)}>
+                <X className="size-4" aria-hidden="true" /> Cancel
+              </button>
+            ) : null}
           </div>
         )}
       </div>

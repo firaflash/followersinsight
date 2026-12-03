@@ -21,21 +21,43 @@ export function ShareStats({ report }: { report: InsightReport }) {
   const [busy, setBusy] = useState(false)
   const previewRef = useRef<HTMLCanvasElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+
+  const close = useCallback(() => {
+    setOpen(false)
+    setMessage('')
+    // Return focus to the button that opened the dialog
+    triggerRef.current?.focus()
+  }, [])
 
   useEffect(() => {
-    if (!open) {
-      setMessage('')
-      return
-    }
+    if (!open) return
     if (previewRef.current) renderShareCard(previewRef.current, report, 'story')
     closeRef.current?.focus()
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') {
+        close()
+        return
+      }
+      // Keep keyboard focus inside the modal dialog
+      if (event.key !== 'Tab' || !dialogRef.current) return
+      const focusable = dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled])')
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (!first || !last) return
+      if (event.shiftKey && (document.activeElement === first || !dialogRef.current.contains(document.activeElement))) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (document.activeElement === last || !dialogRef.current.contains(document.activeElement))) {
+        event.preventDefault()
+        first.focus()
+      }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [open, report])
+  }, [open, report, close])
 
   const buildCanvas = useCallback(
     (size: ShareCardSize) => {
@@ -102,6 +124,7 @@ export function ShareStats({ report }: { report: InsightReport }) {
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
         className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 font-semibold text-accent-ink transition hover:brightness-95"
@@ -113,9 +136,10 @@ export function ShareStats({ report }: { report: InsightReport }) {
         ? createPortal(
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm"
-          onClick={() => setOpen(false)}
+          onClick={close}
         >
           <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-label="Share your stats"
@@ -126,7 +150,7 @@ export function ShareStats({ report }: { report: InsightReport }) {
               ref={closeRef}
               type="button"
               aria-label="Close share dialog"
-              onClick={() => setOpen(false)}
+              onClick={close}
               className="absolute right-3 top-3 rounded-full p-2 text-text-muted hover:bg-surface hover:text-text"
             >
               <X className="size-5" aria-hidden="true" />
@@ -140,6 +164,7 @@ export function ShareStats({ report }: { report: InsightReport }) {
             <div className="mt-4 flex justify-center">
               <canvas
                 ref={previewRef}
+                role="img"
                 className="h-[min(18rem,36dvh)] w-auto rounded-xl border border-line"
                 aria-label="Preview of the Instagram story share image"
               />

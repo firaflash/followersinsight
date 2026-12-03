@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils'
 import { LogoMark } from '@/components/brand/logo'
 import { buildStoryCards } from './story-cards'
 import { CountUp } from './count-up'
+import { usePrefersReducedMotion } from './use-count-up'
 
 const DURATION = 3500
 
@@ -26,11 +27,15 @@ export function StoryViewer({ report }: { report: InsightReport }) {
   const router = useRouter()
   const cards = useMemo(() => buildStoryCards(report), [report])
   const [index, setIndex] = useState(0)
-  const [auto, setAuto] = useState(true)
+  // Autoplay follows the reduced-motion preference until the user turns it on or off
+  const reducedMotion = usePrefersReducedMotion()
+  const [autoChoice, setAutoChoice] = useState<boolean | null>(null)
+  const auto = autoChoice ?? !reducedMotion
   const [paused, setPaused] = useState(false)
   const [holding, setHolding] = useState(false)
-  const [shareState, setShareState] = useState<'idle' | 'shared' | 'copied' | 'failed'>('idle')
-  const bodyRef = useRef<HTMLDivElement>(null)
+  // Share feedback belongs to the slide it was given on and reads as idle on any other slide
+  const [shareResult, setShareResult] = useState<{ index: number; state: 'shared' | 'copied' | 'failed' } | null>(null)
+  const shareState = shareResult?.index === index ? shareResult.state : 'idle'
   const stageRef = useRef<HTMLDivElement>(null)
   const gestureRef = useRef<{ x: number; y: number; swiped: boolean } | null>(null)
   const suppressClickRef = useRef(false)
@@ -47,15 +52,6 @@ export function StoryViewer({ report }: { report: InsightReport }) {
 
   const prev = useCallback(() => setIndex((i) => Math.max(0, i - 1)), [])
   const next = useCallback(() => setIndex((i) => Math.min(total - 1, i + 1)), [total])
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setAuto(false)
-  }, [])
-
-  useEffect(() => {
-    bodyRef.current?.scrollTo({ top: 0 })
-    setShareState('idle')
-  }, [index])
 
   // Reset the slide clock whenever the user (or autoplay) lands on a new slide.
   useEffect(() => {
@@ -74,7 +70,7 @@ export function StoryViewer({ report }: { report: InsightReport }) {
     const timer = window.setTimeout(() => {
       remainingRef.current = DURATION
       if (index < total - 1) setIndex((i) => Math.min(total - 1, i + 1))
-      else setAuto(false)
+      else setAutoChoice(false)
     }, budget)
     return () => {
       window.clearTimeout(timer)
@@ -111,7 +107,7 @@ export function StoryViewer({ report }: { report: InsightReport }) {
   const toggleAuto = () => {
     if (!auto) {
       remainingRef.current = DURATION
-      setAuto(true)
+      setAutoChoice(true)
       setPaused(false)
       return
     }
@@ -205,16 +201,16 @@ export function StoryViewer({ report }: { report: InsightReport }) {
     if (navigator.share) {
       try {
         await navigator.share({ title: headline, text, url })
-        setShareState('shared')
-        shareTimerRef.current = setTimeout(() => setShareState('idle'), 2200)
+        setShareResult({ index, state: 'shared' })
+        shareTimerRef.current = setTimeout(() => setShareResult(null), 2200)
         return
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return
       }
     }
 
-    setShareState((await copyText(payload)) ? 'copied' : 'failed')
-    shareTimerRef.current = setTimeout(() => setShareState('idle'), 2600)
+    setShareResult({ index, state: (await copyText(payload)) ? 'copied' : 'failed' })
+    shareTimerRef.current = setTimeout(() => setShareResult(null), 2600)
   }
 
   return (
@@ -326,7 +322,6 @@ export function StoryViewer({ report }: { report: InsightReport }) {
 
           {/* Slide content */}
           <div
-            ref={bodyRef}
             key={card.id}
             className="stagger hide-scrollbar relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-6 pb-4 pt-4 text-center"
           >

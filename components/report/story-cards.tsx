@@ -6,7 +6,7 @@ import {
   formatDateRange,
   formatNumber,
   hourLabel,
-  monthName,
+  monthYearLabel,
   shortMonthLabel,
   weekdayLabel,
 } from '@/lib/insights/format'
@@ -263,7 +263,7 @@ export function buildStoryCards(report: InsightReport): StoryCardDef[] {
       cards.push({
         id: 'busiest-month',
         eyebrow: 'Busiest month',
-        title: monthName(engagement.peakMonth.month),
+        title: monthYearLabel(engagement.peakMonth.month),
         caption: 'was your loudest month',
         tone: 'ember',
         emphasis: 'title',

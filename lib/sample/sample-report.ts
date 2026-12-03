@@ -17,7 +17,7 @@ function distribute(total: number, weights: number[]): number[] {
   const sum = weights.reduce((a, b) => a + b, 0)
   const raw = weights.map((w) => (w / sum) * total)
   const out = raw.map(Math.floor)
-  let left = total - out.reduce((a, b) => a + b, 0)
+  const left = total - out.reduce((a, b) => a + b, 0)
   const order = [...raw.keys()].sort((x, y) => raw[y] - out[y] - (raw[x] - out[x]))
   for (let i = 0; i < left; i++) out[order[i]]++
   return out

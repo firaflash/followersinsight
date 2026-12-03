@@ -55,7 +55,8 @@ export function CircleSection({ data }: { data: Insights }) {
     a.href = url
     a.download = `${tab}.csv`
     a.click()
-    URL.revokeObjectURL(url)
+    // Revoking synchronously can cancel the download in some browsers; give it a moment first
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   return (

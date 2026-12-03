@@ -9,6 +9,8 @@ export interface ChartSeries {
 }
 
 export interface ChartRow {
+  /** Unique, stable identity of the row (e.g. "2026-03"). Labels can repeat, e.g. two Novembers. */
+  id: string
   label: string
   /** Longer label for tooltips and screen readers */
   fullLabel?: string
@@ -74,7 +76,7 @@ export function StackedChart({
 
         <div className="relative flex h-full items-end gap-1.5 pl-11">
           {rows.map((row, i) => (
-            <div key={row.label} className="group relative flex h-full min-w-0 flex-1 flex-col justify-end">
+            <div key={row.id} className="group relative flex h-full min-w-0 flex-1 flex-col justify-end">
               <div
                 role="presentation"
                 className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 min-w-28 -translate-x-1/2 rounded-lg bg-text px-2.5 py-1.5 text-[11px] text-bg opacity-0 shadow-lg transition group-hover:opacity-100"
@@ -123,7 +125,7 @@ export function StackedChart({
 
       <div className="mt-1.5 flex gap-1.5 pl-11" aria-hidden="true">
         {rows.map((row) => (
-          <span key={row.label} className="min-w-0 flex-1 truncate text-center font-mono text-[10px] text-text-muted">
+          <span key={row.id} className="min-w-0 flex-1 truncate text-center font-mono text-[10px] text-text-muted">
             {row.label}
           </span>
         ))}

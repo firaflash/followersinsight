@@ -73,6 +73,12 @@ export function monthName(month: string): string {
   return Number.isInteger(index) && index >= 0 && index < 12 ? MONTH_LABELS[index] : month
 }
 
+/** "November 2026" for "2026-11": unambiguous when a range spans more than one year. */
+export function monthYearLabel(month: string): string {
+  const name = monthName(month)
+  return name === month ? month : `${name} ${month.slice(0, 4)}`
+}
+
 export function shortMonthLabel(month: string): string {
   return monthName(month).slice(0, 3)
 }

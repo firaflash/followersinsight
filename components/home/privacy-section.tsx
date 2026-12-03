@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Code2, KeyRound, MonitorSmartphone, ServerOff } from 'lucide-react'
 
 const items = [
@@ -16,9 +17,9 @@ export function PrivacySection() {
           <h2 className="mt-3 text-4xl font-semibold leading-[1.05] sm:text-5xl">
             Your data stays <span className="mark">yours</span>.
           </h2>
-          <a className="mt-6 inline-block font-medium underline decoration-accent decoration-2 underline-offset-4" href="/privacy">
+          <Link className="mt-6 inline-block font-medium underline decoration-accent decoration-2 underline-offset-4" href="/privacy">
             Read the full privacy policy →
-          </a>
+          </Link>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {items.map(({ icon: Icon, title, text }) => (

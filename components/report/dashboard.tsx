@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Bookmark,
@@ -48,7 +49,7 @@ import {
   formatDateRange,
   formatNumber,
   hourLabel,
-  monthName,
+  monthYearLabel,
   shortMonthLabel,
   weekdayLabel,
 } from '@/lib/insights/format'
@@ -174,6 +175,7 @@ interface SocialTabConfig {
 
 function SocialTabs({ social }: { social: SocialSection }) {
   const [tab, setTab] = useState<SocialTab>('not-following-back')
+  const tabRefs = useRef(new Map<SocialTab, HTMLButtonElement>())
   const incomplete = !social.followersListComplete || !social.followingListComplete
 
   const tabs: SocialTabConfig[] = [
@@ -201,6 +203,22 @@ function SocialTabs({ social }: { social: SocialSection }) {
   ]
   const current = tabs.find((t) => t.id === tab) ?? tabs[0]
 
+  // Tabs pattern: arrow keys, Home and End move between tabs; only the selected tab is in the tab order
+  const onTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const index = tabs.findIndex((t) => t.id === tab)
+    const target =
+      event.key === 'ArrowRight' ? (index + 1) % tabs.length
+      : event.key === 'ArrowLeft' ? (index - 1 + tabs.length) % tabs.length
+      : event.key === 'Home' ? 0
+      : event.key === 'End' ? tabs.length - 1
+      : null
+    if (target === null) return
+    event.preventDefault()
+    const next = tabs[target].id
+    setTab(next)
+    tabRefs.current.get(next)?.focus()
+  }
+
   return (
     <div className="space-y-4">
       <div role="tablist" aria-label="Relationship lists" className="flex flex-wrap gap-2">
@@ -212,9 +230,15 @@ function SocialTabs({ social }: { social: SocialSection }) {
               type="button"
               role="tab"
               id={`social-tab-${t.id}`}
+              ref={(node) => {
+                if (node) tabRefs.current.set(t.id, node)
+                else tabRefs.current.delete(t.id)
+              }}
               aria-selected={selected}
               aria-controls="social-panel"
+              tabIndex={selected ? 0 : -1}
               onClick={() => setTab(t.id)}
+              onKeyDown={onTabKeyDown}
               className={cn(
                 'inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition',
                 selected
@@ -294,8 +318,9 @@ export function Dashboard() {
 
   const monthlyEngagementRows: ChartRow[] =
     engagement?.monthly.map((m) => ({
+      id: m.month,
       label: shortMonthLabel(m.month),
-      fullLabel: monthName(m.month),
+      fullLabel: monthYearLabel(m.month),
       values: { postLikes: m.postLikes, commentLikes: m.commentLikes, storyLikes: m.storyLikes },
     })) ?? []
 
@@ -323,8 +348,9 @@ export function Dashboard() {
 
   const messageRows: ChartRow[] =
     conversations?.monthly.map((m) => ({
+      id: m.month,
       label: shortMonthLabel(m.month),
-      fullLabel: monthName(m.month),
+      fullLabel: monthYearLabel(m.month),
       values: { sent: m.sent, received: m.received },
     })) ?? []
 
@@ -347,16 +373,9 @@ export function Dashboard() {
         <SampleDataBanner report={report} />
         <header className="border-b border-line bg-bg/85 backdrop-blur-md">
           <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-            <a
-              href="/"
-              aria-label="Instagram-Insight home"
-              onClick={(event) => {
-                event.preventDefault()
-                startOver()
-              }}
-            >
+            <Link href="/" aria-label="Instagram-Insight home" onClick={clearReport}>
               <Wordmark />
-            </a>
+            </Link>
             <div className="flex items-center gap-1.5">
               <span className="mr-2 hidden items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs text-text-muted md:inline-flex">
                 <Lock className="size-3.5" aria-hidden="true" /> Processed in your browser
@@ -508,7 +527,7 @@ export function Dashboard() {
                 <Highlight
                   icon={TrendingUp}
                   label="Busiest month"
-                  value={engagement.peakMonth ? monthName(engagement.peakMonth.month) : '—'}
+                  value={engagement.peakMonth ? monthYearLabel(engagement.peakMonth.month) : '—'}
                   detail={engagement.peakMonth ? `${formatNumber(engagement.peakMonth.total)} likes` : undefined}
                 />
                 <Highlight
@@ -662,7 +681,7 @@ export function Dashboard() {
                         <tbody>
                           {engagement.monthly.map((m) => (
                             <tr key={m.month} className="border-b border-line/70 transition hover:bg-surface/60">
-                              <td className="py-2.5 pr-4 font-medium">{monthName(m.month)}</td>
+                              <td className="py-2.5 pr-4 font-medium">{monthYearLabel(m.month)}</td>
                               <td className="py-2.5 pr-4 text-right tabular-nums">{formatNumber(m.postLikes)}</td>
                               <td className="py-2.5 pr-4 text-right tabular-nums">{formatNumber(m.commentLikes)}</td>
                               <td className="py-2.5 text-right tabular-nums">{formatNumber(m.storyLikes)}</td>

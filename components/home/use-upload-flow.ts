@@ -1,73 +1,42 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
-import { inspectZip, type ZipInspection } from '@/lib/export/inspect-zip'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { inspectZip } from '@/lib/export/inspect-zip'
+import { processExport } from '@/lib/process-export'
+import { UploadController } from './upload-controller'
 
-export type UploadState = 'idle' | 'selected' | 'inspecting' | 'inspected' | 'error'
+export type { ProcessingProgress, UploadState } from './upload-controller'
 
 export const INSPECT_STEPS = ['Opening the archive', 'Reading the file index', 'Looking for followers, likes and messages'] as const
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+export const PROCESS_STEPS = ['Reading your export files', 'Building your report'] as const
 
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Upload flow state. `analyze(onReport)` hands the finished report of the current run, and only
+ * that run, to `onReport`; that is the place to store the report and navigate.
+ */
 export function useUploadFlow() {
-  const [state, setState] = useState<UploadState>('idle')
-  const [file, setFile] = useState<File | null>(null)
-  const [error, setError] = useState('')
-  const [step, setStep] = useState(0)
-  const [result, setResult] = useState<ZipInspection | null>(null)
-  const runId = useRef(0)
+  const [controller] = useState(
+    () =>
+      new UploadController({
+        inspect: (file, signal) => inspectZip(file, { signal }),
+        process: (file, options) => processExport(file, options),
+        wait,
+      }),
+  )
+  // Leaving the page stops any work in progress
+  useEffect(() => controller.dispose, [controller])
 
-  const selectFile = useCallback((nextFile: File | undefined) => {
-    if (!nextFile) return
-    runId.current++
-    const valid = nextFile.name.toLowerCase().endsWith('.zip')
-    if (!valid || nextFile.size > 500 * 1024 * 1024 * 1024) {
-      setFile(null)
-      setResult(null)
-      setError(!valid ? "That doesn't look like a ZIP file." : 'That file is too large to open in the browser.')
-      setState('error')
-      return
-    }
-    setError('')
-    setResult(null)
-    setFile(nextFile)
-    setState('selected')
-  }, [])
+  const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot)
 
-  const start = useCallback(async () => {
-    if (!file) return
-    const id = ++runId.current
-    const alive = () => runId.current === id
-    setState('inspecting')
-    setStep(0)
-    try {
-      await wait(450)
-      if (!alive()) return
-      setStep(1)
-      const inspection = await inspectZip(file)
-      await wait(450)
-      if (!alive()) return
-      setStep(2)
-      await wait(650)
-      if (!alive()) return
-      setResult(inspection)
-      setState('inspected')
-    } catch (e) {
-      if (!alive()) return
-      setResult(null)
-      setError(e instanceof Error ? e.message : 'We could not read that file.')
-      setState('error')
-    }
-  }, [file])
-
-  const reset = useCallback(() => {
-    runId.current++
-    setFile(null)
-    setResult(null)
-    setError('')
-    setStep(0)
-    setState('idle')
-  }, [])
-
-  return { state, file, error, step, result, selectFile, start, reset }
+  return {
+    ...snapshot,
+    selectFile: controller.selectFile,
+    start: controller.start,
+    analyze: controller.analyze,
+    cancel: controller.cancel,
+    reset: controller.reset,
+  }
 }

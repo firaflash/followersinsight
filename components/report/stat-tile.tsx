@@ -1,34 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { formatNumber } from '@/lib/insights/format'
 import { cn } from '@/lib/utils'
 import { Sparkline } from './sparkline'
-
-function useCountUp(target: number | undefined, duration = 900) {
-  const [shown, setShown] = useState(target ?? 0)
-
-  useEffect(() => {
-    if (target === undefined) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setShown(target)
-      return
-    }
-    let frame = 0
-    const start = performance.now()
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / duration)
-      const eased = 1 - Math.pow(1 - t, 3)
-      setShown(Math.round(target * eased))
-      if (t < 1) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [target, duration])
-
-  return shown
-}
+import { useCountUp } from './use-count-up'
 
 export function StatTile({
   label,
@@ -51,7 +27,7 @@ export function StatTile({
   featured?: boolean
   className?: string
 }) {
-  const animated = useCountUp(count)
+  const animated = useCountUp(count ?? 0, 900)
   const display = count !== undefined ? formatNumber(animated) : (value ?? '—')
 
   return (

@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { ArrowUpRight, Plus } from 'lucide-react'
 import { Navbar } from '@/components/home/navbar'
 import { UploadZone } from '@/components/home/upload-zone'
@@ -63,7 +64,7 @@ export default function Page() {
         </section>
 
         <section id="about" className="border-y border-line bg-surface">
-          <div className="mx-auto grid ma,x-w-[1180px] gap-12 px-5 py-24 sm:px-8 lg:grid-cols-[.8fr_1.2fr]">
+          <div className="mx-auto grid max-w-295 gap-12 px-5 py-24 sm:px-8 lg:grid-cols-[.8fr_1.2fr]">
             <div>
               <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">About</p>
               <h2 className="mt-3 text-4xl font-semibold leading-[1.05] sm:text-5xl">Built because it didn&apos;t exist.</h2>
@@ -118,8 +119,8 @@ export default function Page() {
             </div>
             <div className="space-y-2.5">
               <p className="font-semibold text-text">Legal</p>
-              <a className="block hover:text-text" href="/privacy">Privacy Policy</a>
-              <a className="block hover:text-text" href="/terms">Terms of Use</a>
+              <Link className="block hover:text-text" href="/privacy">Privacy Policy</Link>
+              <Link className="block hover:text-text" href="/terms">Terms of Use</Link>
             </div>
             <div className="space-y-2.5">
               <p className="font-semibold text-text">Project</p>
