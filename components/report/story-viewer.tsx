@@ -222,7 +222,7 @@ export function StoryViewer({ report }: { report: InsightReport }) {
         onPointerUp={onPointerUp}
         onPointerCancel={cancelGesture}
         onPointerLeave={cancelGesture}
-        className="relative h-full w-full max-w-[440px] touch-pan-y overflow-hidden bg-bg select-none sm:h-[min(880px,calc(100dvh-2.5rem))] sm:rounded-[30px] sm:shadow-[0_50px_130px_-45px_#000]"
+        className="relative h-full w-full max-w-110 touch-pan-y overflow-hidden bg-bg select-none sm:h-[min(880px,calc(100dvh-2.5rem))] sm:rounded-[30px] sm:shadow-[0_50px_130px_-45px_#000]"
       >
         {/* Tone canvas */}
         <div
@@ -234,8 +234,8 @@ export function StoryViewer({ report }: { report: InsightReport }) {
           <span className="wrapped-ghost pointer-events-none absolute -bottom-6 -right-2 select-none text-[11rem] sm:-bottom-10 sm:text-[14rem]">
             {String(index + 1).padStart(2, '0')}
           </span>
-          <span className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/35 to-transparent" />
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/35 to-transparent" />
+          <span className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-linear-to-b from-black/35 to-transparent" />
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-linear-to-t from-black/35 to-transparent" />
         </div>
 
         <div className="relative z-10 flex h-full flex-col">
@@ -252,7 +252,7 @@ export function StoryViewer({ report }: { report: InsightReport }) {
                     onClick={() => setIndex(i)}
                     aria-label={`Go to slide ${i + 1}: ${item.eyebrow}`}
                     aria-current={current ? 'step' : undefined}
-                    className="group relative h-[2px] flex-1 cursor-pointer rounded-full bg-text/20 after:absolute after:-inset-y-3 after:inset-x-0 after:content-['']"
+                    className="group relative h-0.5 flex-1 cursor-pointer rounded-full bg-text/20 after:absolute after:-inset-y-3 after:inset-x-0 after:content-['']"
                   >
                     {past ? (
                       <span className="absolute inset-y-0 left-0 w-full rounded-full bg-text/70" />
@@ -332,7 +332,7 @@ export function StoryViewer({ report }: { report: InsightReport }) {
             ) : (
               <h2
                 className={cn(
-                  'break-words font-semibold',
+                  'wrap-break-word font-semibold',
                   card.emphasis === 'display'
                     ? 'text-[clamp(2.1rem,10vw,3.4rem)] leading-[0.94] tracking-tight'
                     : 'max-w-md text-[clamp(1.8rem,8vw,2.7rem)] leading-[1.04] tracking-tight',

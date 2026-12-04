@@ -23,7 +23,7 @@ export default function Page() {
     <>
       <Navbar />
       <main id="top">
-        <section className="mx-auto grid max-w-295 gap-14 px-5 pb-24 pt-14 sm:px-8 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:pb-32 lg:pt-24">
+        <section className="mx-auto grid max-w-295 gap-14 px-5 pb-24 pt-14 sm:px-8 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:pb-32 lg:pt-24" id="main">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-text/20 px-3.5 py-1.5 font-mono text-xs uppercase tracking-wider">
               <span className="size-2 rounded-full bg-accent" aria-hidden="true" /> Free · Open source · Private

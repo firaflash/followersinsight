@@ -34,8 +34,8 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 px-5 sm:px-8">
-        <Link href="/" aria-label="Instagram-Insight home" onClick={close}><Wordmark /></Link>
+      <div className="mx-auto flex h-16 max-w-295 items-center justify-between gap-4 px-5 sm:px-8">
+        <Link href="/#main" aria-label="Instagram-Insight home" onClick={close}><Wordmark /></Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary navigation">
           {links.map(([label, href]) => (

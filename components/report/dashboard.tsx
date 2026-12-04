@@ -279,7 +279,7 @@ export function Dashboard() {
 
   useEffect(() => {
     if (!report) {
-      router.replace('/')
+      router.replace('/#hero')
       return
     }
     const onHashChange = () => {
@@ -372,8 +372,8 @@ export function Dashboard() {
       <div className="sticky top-0 z-40">
         <SampleDataBanner report={report} />
         <header className="border-b border-line bg-bg/85 backdrop-blur-md">
-          <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-            <Link href="/" aria-label="Instagram-Insight home" onClick={clearReport}>
+          <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+            <Link href="/#main" aria-label="Instagram-Insight home" onClick={clearReport}>
               <Wordmark />
             </Link>
             <div className="flex items-center gap-1.5">
@@ -394,13 +394,13 @@ export function Dashboard() {
           </div>
         </header>
         <div className="border-b border-line bg-bg/90 py-2 backdrop-blur-md lg:hidden">
-          <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6">
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
             <DashboardNavigation active={active} variant="tabs" />
           </div>
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10 lg:px-8">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10 lg:px-8">
         <aside className="hidden lg:block">
           <div className="sticky top-28 space-y-4 pt-10">
             <DashboardNavigation active={active} variant="sidebar" />
@@ -427,7 +427,7 @@ export function Dashboard() {
                       </Pill>
                     ) : null}
                   </div>
-                  <h1 className="mt-4 break-words pb-1 text-4xl font-semibold leading-[1.25] sm:text-5xl">
+                  <h1 className="mt-4 wrap-break-word pb-1 text-4xl font-semibold leading-[1.25] sm:text-5xl">
                     <span className="text-accent">@</span>
                     {meta.ownerHandle ?? 'unknown'}
                   </h1>
