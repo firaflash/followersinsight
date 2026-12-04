@@ -28,7 +28,7 @@ export function DashboardNavigation({
   return (
     <nav
       aria-label="Dashboard sections"
-      className={cn(sidebar ? '' : '-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6')}
+      className={cn(sidebar ? '' : '-mx-4 overflow-x-auto px-4 scrollbar-none sm:-mx-6 sm:px-6')}
     >
       <div className={cn(sidebar ? 'flex flex-col gap-1' : 'flex gap-1.5')}>
         {DASHBOARD_SECTIONS.map(({ id, label, icon: Icon }) => {
