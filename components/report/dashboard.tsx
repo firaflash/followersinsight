@@ -42,6 +42,7 @@ import { EmptyState } from './empty-state'
 import { SocialList } from './social-list'
 import { ConversationsTable } from './conversations-table'
 import { ShareStats } from './share-stats'
+import { ProfileAvatar, StoriesPreview, StoryGallery } from './report-media'
 import { describeStatus, isSampleReport, SECTION_LABELS, sectionStatus } from '@/lib/insights/availability'
 import {
   WEEKDAY_ABBR,
@@ -274,7 +275,7 @@ function SocialTabs({ social }: { social: SocialSection }) {
 
 export function Dashboard() {
   const router = useRouter()
-  const { report, clearReport } = useReport()
+  const { report, media, clearReport } = useReport()
   const [active, setActive] = useState('overview')
 
   useEffect(() => {
@@ -373,7 +374,7 @@ export function Dashboard() {
         <SampleDataBanner report={report} />
         <header className="border-b border-line bg-bg/85 backdrop-blur-md">
           <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-            <Link href="/#main" aria-label="Instagram-Insight home" onClick={clearReport}>
+            <Link href="/#main" aria-label="FollowersInsight home" onClick={clearReport}>
               <Wordmark />
             </Link>
             <div className="flex items-center gap-1.5">
@@ -434,7 +435,13 @@ export function Dashboard() {
                   <span aria-hidden="true" className="mt-2 block h-1.5 w-16 rounded-full bg-accent" />
                   <p className="mt-3 text-text-muted sm:text-lg">Your Instagram, in numbers · {range}</p>
                 </div>
-                <ShareStats report={report} />
+                <div className="flex flex-col items-start gap-4 sm:items-end">
+                  <div className="flex items-center gap-3 sm:flex-row-reverse">
+                    <ProfileAvatar media={isSample ? null : media} handle={meta.ownerHandle} />
+                    <StoriesPreview media={isSample ? null : media} />
+                  </div>
+                  <ShareStats report={report} />
+                </div>
               </div>
             </div>
 
@@ -796,7 +803,11 @@ export function Dashboard() {
 
           {/* Content */}
           <section id="content" hidden={active !== 'content'} className="space-y-6 pt-8 lg:pt-10">
-            <SectionHeading icon={Bookmark} title="Content" description="Saved posts, collections and what you watched." />
+            <SectionHeading
+              icon={Bookmark}
+              title="Content"
+              description="Saved posts, what you watched, and the stories you posted."
+            />
             {content ? (
               <>
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -821,6 +832,12 @@ export function Dashboard() {
                 description="Analysis for this section is not available yet."
               />
             )}
+            <Panel
+              title="Your stories"
+              description="Photos from stories you posted, read from your export's media folder on this device. Not stories you watched."
+            >
+              <StoryGallery media={media} isSample={isSample} />
+            </Panel>
           </section>
 
           {/* About */}

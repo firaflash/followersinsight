@@ -21,7 +21,7 @@ export function Wordmark() {
     <span className="inline-flex items-center gap-2.5">
       <LogoMark />
       <span className="font-display text-[19px] font-semibold tracking-tight">
-        Instagram<span className="text-accent">·</span>Insight
+        Followers<span className="text-accent">Insight</span>
       </span>
     </span>
   )

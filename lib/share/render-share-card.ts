@@ -1,12 +1,8 @@
 import type { InsightReport } from '@/lib/insights/types'
 import { formatDateRange, formatNumber } from '@/lib/insights/format'
+import { roundedRect, SHARE_CARD_SIZES, type ShareCardSize } from './share-image'
 
-export type ShareCardSize = 'story' | 'square'
-
-export const SHARE_CARD_SIZES: Record<ShareCardSize, { width: number; height: number }> = {
-  story: { width: 1080, height: 1920 },
-  square: { width: 1080, height: 1080 },
-}
+export { SHARE_CARD_SIZES, type ShareCardSize }
 
 const COLORS = {
   bg: '#16130f',
@@ -16,24 +12,6 @@ const COLORS = {
   accent: '#ff4b1f',
   accentInk: '#16130f',
   line: '#34302a',
-}
-
-function roundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  radius: number,
-) {
-  const r = Math.min(radius, width / 2, height / 2)
-  ctx.beginPath()
-  ctx.moveTo(x + r, y)
-  ctx.arcTo(x + width, y, x + width, y + height, r)
-  ctx.arcTo(x + width, y + height, x, y + height, r)
-  ctx.arcTo(x, y + height, x, y, r)
-  ctx.arcTo(x, y, x + width, y, r)
-  ctx.closePath()
 }
 
 function drawBrand(
@@ -51,7 +29,7 @@ function drawBrand(
   ctx.font = `700 ${Math.round(42 * scale)}px system-ui, sans-serif`
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
-  ctx.fillText('Instagram·Insight', x + radius * 2 + 18 * scale, y)
+  ctx.fillText('FollowersInsight', x + radius * 2 + 18 * scale, y)
 }
 
 function drawBadge(
@@ -182,7 +160,7 @@ export function renderShareCard(
   ctx.fillStyle = COLORS.text
   ctx.font = `600 ${Math.round(34 * scale)}px system-ui, sans-serif`
   ctx.textAlign = 'left'
-  ctx.fillText('Built with Instagram·Insight', pad, footerY - Math.round(72 * scale))
+  ctx.fillText('Built with FollowersInsight', pad, footerY - Math.round(72 * scale))
 
   ctx.fillStyle = COLORS.muted
   ctx.font = `500 ${Math.round(30 * scale)}px system-ui, sans-serif`

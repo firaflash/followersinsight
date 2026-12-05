@@ -33,7 +33,7 @@ export function ResultsView({ data, isSample }: { data: Insights; isSample: bool
 
       <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 px-5 sm:px-8">
-          <Link href="/" aria-label="Instagram-Insight home"><Wordmark /></Link>
+          <Link href="/" aria-label="FollowersInsight home"><Wordmark /></Link>
           <nav className="hidden items-center gap-1 md:flex" aria-label="Sections">
             {nav.map(([label, href]) => (
               <a key={href} href={href} className="rounded-full px-4 py-2 text-sm text-text-muted transition hover:bg-surface hover:text-text">{label}</a>

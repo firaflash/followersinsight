@@ -1,6 +1,8 @@
 // Runs the whole in-browser pipeline for one Instagram export ZIP:
 //   extractZipJson → normalizeFile (per file) → finalizeNormalization → buildInsightReport
 // Parsed JSON goes straight from the extractor into the normalizer and is not kept anywhere.
+// processExportWithMedia() additionally notes the export's media references during the same pass
+// and then extracts the profile photo / indexes the owner's stories (lib/media/report-media.ts).
 // Errors leave as ExportError with a short message that never quotes file contents, paths or
 // exception text; cancellation leaves as the AbortError from the extractor.
 //
@@ -11,6 +13,8 @@ import { extractZipJson, type ZipExtractionSummary } from './export/zip-processi
 import { buildInsightReport } from './insights/build-report'
 import { classifyExportPath, createNormalizationState, finalizeNormalization, normalizeFile, type NormalizedExport } from './insights/normalize'
 import type { Epoch, InsightReport } from './insights/types'
+import { collectMediaManifest, createMediaManifest, type MediaManifest } from './media/manifest'
+import { extractReportMedia, type ReportMedia } from './media/report-media'
 
 export type ExportErrorCode =
   | 'not-zip'
@@ -93,6 +97,32 @@ function noDataError(extraction: ZipExtractionSummary): ExportError {
 const yieldToBrowser = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
 export async function processExport(file: Blob, options?: ProcessExportOptions): Promise<InsightReport> {
+  return buildReport(file, options, null)
+}
+
+export interface ProcessedExport {
+  readonly report: InsightReport
+  /** Profile photo and own stories. The caller owns it and must dispose() it when done. */
+  readonly media: ReportMedia
+}
+
+/**
+ * processExport() plus the export's media. Media problems never fail the report (they give a
+ * `failed` ReportMedia); cancellation rejects with the AbortError and releases any media.
+ */
+export async function processExportWithMedia(file: Blob, options?: ProcessExportOptions): Promise<ProcessedExport> {
+  const manifest = createMediaManifest()
+  const report = await buildReport(file, options, manifest)
+  const signal = options?.signal
+  const media = await extractReportMedia(file, manifest, signal)
+  if (signal?.aborted) {
+    media.dispose()
+    throw new DOMException('Aborted', 'AbortError')
+  }
+  return { report, media }
+}
+
+async function buildReport(file: Blob, options: ProcessExportOptions | undefined, manifest: MediaManifest | null): Promise<InsightReport> {
   const signal = options?.signal
   const now = options?.now ?? Date.now()
   const state = createNormalizationState({ now })
@@ -103,6 +133,7 @@ export async function processExport(file: Blob, options?: ProcessExportOptions):
       signal,
       onFile: ({ path, json }) => {
         normalizeFile(state, path, json)
+        if (manifest) collectMediaManifest(manifest, path, json, now)
       },
       onProgress: (done, total) => options?.onProgress?.({ stage: 'extracting', done, total }),
     })

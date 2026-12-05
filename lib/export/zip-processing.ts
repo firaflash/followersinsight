@@ -142,11 +142,11 @@ export type ExtractZipJsonOptions = ProcessZipOptions & {
 
 const LOCAL_SIGNATURE = 0x04034b50
 const LOCAL_HEADER_SIZE = 30
-const METHOD_STORED = 0
-const METHOD_DEFLATE = 8
-const FLAG_ENCRYPTED = 0x0001
+export const METHOD_STORED = 0
+export const METHOD_DEFLATE = 8
+export const FLAG_ENCRYPTED = 0x0001
 const FLAG_DATA_DESCRIPTOR = 0x0008
-const FLAG_STRONG_ENCRYPTION = 0x0040
+export const FLAG_STRONG_ENCRYPTION = 0x0040
 const U32_MAX = 0xffffffff
 const MAX_FILE_BYTES = 64 * 1024 * 1024
 const MAX_TOTAL_BYTES = 512 * 1024 * 1024
@@ -186,9 +186,10 @@ class EntryFailure extends Error {
 
 const corrupt = (message: string) => new EntryFailure('corrupt', `Corrupt ZIP: ${message}`)
 
-type PathCheck = { readonly safe: true; readonly path: string } | { readonly safe: false; readonly path: string; readonly error: string }
+export type PathCheck = { readonly safe: true; readonly path: string } | { readonly safe: false; readonly path: string; readonly error: string }
 
-function checkPath(name: string): PathCheck {
+/** Applies the path policy above. Shared with the media extractor (zip-media.ts). */
+export function checkPath(name: string): PathCheck {
   const slashed = name.replace(/\\/g, '/')
   const shown = slashed.replace(CONTROL_CHARS_GLOBAL, '�')
   const unsafe = (error: string): PathCheck => ({ safe: false, path: shown, error })
@@ -201,7 +202,7 @@ function checkPath(name: string): PathCheck {
 }
 
 /** Lower-cased wrapper prefix (`''` or `'folder/'`) in front of the export's top-level folders. */
-function findExportRoot(paths: readonly string[]): string {
+export function findExportRoot(paths: readonly string[]): string {
   for (const path of paths) {
     const segments = path.toLowerCase().split('/')
     for (let i = 0; i < segments.length - 1; i++) {
@@ -231,8 +232,11 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   return true
 }
 
-/** Reads, decompresses and verifies one entry. The caller has already checked method, flags and size limits. */
-async function readEntryData(
+/**
+ * Reads, decompresses and verifies (local header, sizes, CRC-32) one entry. The caller has already
+ * checked method, flags and size limits. Shared with the media extractor (zip-media.ts).
+ */
+export async function readEntryData(
   file: Blob,
   entry: ZipEntry,
   directoryOffset: number,

@@ -14,8 +14,9 @@ import { BarChart, type BarDatum } from './bar-chart'
 import { RingGauge } from './ring-gauge'
 import { SegmentedBar } from './segmented-bar'
 import { Sparkline } from './sparkline'
+import type { SlideShare, SlideTone } from '@/lib/share/render-slide-card'
 
-export type StoryTone = 'ember' | 'ink' | 'sand'
+export type StoryTone = SlideTone
 
 export interface StoryCardDef {
   id: string
@@ -30,6 +31,8 @@ export interface StoryCardDef {
   action?: { label: string; href: string }
   tone?: StoryTone
   emphasis?: 'display' | 'title'
+  /** What this slide's share image shows; built from the same values as `body`. */
+  share: SlideShare
 }
 
 const DAY = 86_400_000
@@ -143,6 +146,27 @@ export function buildStoryCards(report: InsightReport): StoryCardDef[] {
       eyebrow: 'Your people',
       title: 'Your people',
       tone: 'ink',
+      share: {
+        eyebrow: 'Your people',
+        title: 'Your people',
+        emphasis: 'title',
+        tone: 'ink',
+        blocks: [
+          {
+            kind: 'stats',
+            items: [
+              { label: 'Followers', value: formatNumber(social.followers) },
+              { label: 'Following', value: formatNumber(social.following) },
+            ],
+          },
+          {
+            kind: 'text',
+            text: socialComplete
+              ? `${formatNumber(social.notFollowedBack.length)} accounts follow you without a follow back · ${formatNumber(social.notFollowingBack.length)} the other way around.`
+              : 'Follower or following data is incomplete, so these counts are a snapshot rather than a definitive list.',
+          },
+        ],
+      },
       body: (
         <div className="w-full space-y-7">
           <div className="mx-auto flex max-w-md items-start justify-center gap-8 sm:gap-16">
@@ -173,6 +197,19 @@ export function buildStoryCards(report: InsightReport): StoryCardDef[] {
         figure: social.mutuals.length,
         caption: 'people follow you back',
         tone: 'sand',
+        share: {
+          eyebrow: 'Mutuals',
+          figure: social.mutuals.length,
+          caption: 'people follow you back',
+          tone: 'sand',
+          blocks: [
+            { kind: 'ring', percent: followBackRate, label: 'follow back' },
+            {
+              kind: 'text',
+              text: `Of the ${formatNumber(social.following)} accounts you follow, ${formatNumber(social.mutuals.length)} are a two-way street.`,
+            },
+          ],
+        },
         body: (
           <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-6 sm:flex-row sm:justify-center sm:gap-10">
             <RingGauge
@@ -196,6 +233,29 @@ export function buildStoryCards(report: InsightReport): StoryCardDef[] {
         figure: social.notFollowingBack.length,
         caption: "don't follow you back",
         tone: 'ember',
+        share: {
+          eyebrow: 'One-way follows',
+          figure: social.notFollowingBack.length,
+          caption: "don't follow you back",
+          tone: 'ember',
+          blocks: [
+            ...(social.notFollowingBack.length > 0
+              ? [
+                  {
+                    kind: 'chips' as const,
+                    mono: true,
+                    items: [
+                      ...social.notFollowingBack.slice(0, 6).map((account) => `@${account.username}`),
+                      ...(social.notFollowingBack.length > 6
+                        ? [`+${formatNumber(social.notFollowingBack.length - 6)} more`]
+                        : []),
+                    ],
+                  },
+                ]
+              : []),
+            { kind: 'text', size: 'small', text: 'Based on your current follower and following lists, not historical unfollows.' },
+          ],
+        },
         body: (
           <div className="w-full space-y-5">
             {social.notFollowingBack.length > 0 ? (
@@ -237,6 +297,23 @@ export function buildStoryCards(report: InsightReport): StoryCardDef[] {
       figure: engagementTotal,
       caption: 'likes given across posts, comments and stories',
       tone: 'ink',
+      share: {
+        eyebrow: 'Engagement',
+        figure: engagementTotal,
+        caption: 'likes given across posts, comments and stories',
+        tone: 'ink',
+        blocks: [
+          {
+            kind: 'stats',
+            items: [
+              { label: 'Post likes', value: formatNumber(engagement.totals.postLikes) },
+              { label: 'Comment likes', value: formatNumber(engagement.totals.commentLikes) },
+              { label: 'Story likes', value: formatNumber(engagement.totals.storyLikes) },
+            ],
+          },
+          { kind: 'text', size: 'small', text: 'Every like recorded in this export, counted once.' },
+        ],
+      },
       body: (
         <div className="w-full space-y-5">
           <StatRow>
@@ -267,6 +344,17 @@ export function buildStoryCards(report: InsightReport): StoryCardDef[] {
         caption: 'was your loudest month',
         tone: 'ember',
         emphasis: 'title',
+        share: {
+          eyebrow: 'Busiest month',
+          title: monthYearLabel(engagement.peakMonth.month),
+          emphasis: 'title',
+          caption: 'was your loudest month',
+          tone: 'ember',
+          blocks: [
+            { kind: 'bars', bars: monthly.map((m) => ({ label: m.label, value: m.value, highlight: m.highlight })) },
+            { kind: 'text', text: `${formatNumber(engagement.peakMonth.total)} likes · ${peakTotal}% of the year` },
+          ],
+        },
         body: (
           <div className="w-full space-y-4">
             <BarChart
@@ -300,6 +388,20 @@ export function buildStoryCards(report: InsightReport): StoryCardDef[] {
       caption: 'is when you show up most',
       tone: 'sand',
       emphasis: 'title',
+      share: {
+        eyebrow: 'Your rhythm',
+        title: `${weekdayLabel(peakWeekday)}, ${hourLabel(peakHour)}`,
+        emphasis: 'title',
+        caption: 'is when you show up most',
+        tone: 'sand',
+        blocks: [
+          {
+            kind: 'bars',
+            bars: weekdayTable.map((d) => ({ label: d.tickLabel ?? d.label, value: d.value, highlight: d.highlight })),
+          },
+          { kind: 'text', text: `The hour you like most things: ${hourLabel(peakHour)}.` },
+        ],
+      },
       body: (
         <div className="w-full space-y-5">
           <div className="mx-auto max-w-lg">
@@ -321,6 +423,19 @@ export function buildStoryCards(report: InsightReport): StoryCardDef[] {
         caption: 'people whose posts you keep tapping',
         tone: 'ink',
         emphasis: 'title',
+        share: {
+          eyebrow: 'Top accounts',
+          title: 'Your most-liked',
+          emphasis: 'title',
+          caption: 'people whose posts you keep tapping',
+          tone: 'ink',
+          blocks: [
+            {
+              kind: 'ranked',
+              items: engagement.topAccounts.slice(0, 5).map((a) => ({ label: a.username, value: a.interactions })),
+            },
+          ],
+        },
         body: <RankedList accounts={engagement.topAccounts} max={topAccountMax} />,
       })
     }
@@ -331,6 +446,16 @@ export function buildStoryCards(report: InsightReport): StoryCardDef[] {
       figure: engagement.totals.storyViews,
       caption: 'stories watched',
       tone: 'sand',
+      share: {
+        eyebrow: 'Stories',
+        figure: engagement.totals.storyViews,
+        caption: 'stories watched',
+        tone: 'sand',
+        blocks: [
+          { kind: 'sparkline', values: engagement.monthly.map((m) => m.storyViews) },
+          { kind: 'text', text: 'Counted from the story views in this export.' },
+        ],
+      },
       body: (
         <div className="w-full max-w-md">
           <Sparkline values={engagement.monthly.map((m) => m.storyViews)} className="h-10" />
@@ -353,6 +478,23 @@ export function buildStoryCards(report: InsightReport): StoryCardDef[] {
       figure: totalMessages,
       caption: 'messages sent and received',
       tone: 'ember',
+      share: {
+        eyebrow: 'Messages',
+        figure: totalMessages,
+        caption: 'messages sent and received',
+        tone: 'ember',
+        blocks: [
+          {
+            kind: 'split',
+            segments: [
+              { label: 'Sent', value: conversations.messagesSent, color: 'chart-1' },
+              { label: 'Received', value: conversations.messagesReceived, color: 'chart-2' },
+            ],
+          },
+          ...(topConversation ? [{ kind: 'text' as const, text: `Most active: ${topConversation.title}` }] : []),
+          { kind: 'text', size: 'small', text: 'Counts and timing only. Message text is never read or shown.' },
+        ],
+      },
       body: (
         <div className="w-full max-w-md space-y-5">
           <SegmentedBar
@@ -381,6 +523,14 @@ export function buildStoryCards(report: InsightReport): StoryCardDef[] {
       caption: 'pulled from the numbers in your export',
       tone: 'ink',
       emphasis: 'title',
+      share: {
+        eyebrow: 'Milestones',
+        title: 'Moments worth keeping',
+        emphasis: 'title',
+        caption: 'pulled from the numbers in your export',
+        tone: 'ink',
+        blocks: [{ kind: 'list', items: milestones.slice(0, 3).map((m) => ({ title: m.title, detail: m.detail })) }],
+      },
       body: (
         <ul className="mx-auto w-full max-w-md space-y-3 text-left">
           {milestones.slice(0, 3).map((milestone) => (
@@ -404,6 +554,20 @@ export function buildStoryCards(report: InsightReport): StoryCardDef[] {
     caption: 'every list and number, in one dashboard',
     tone: 'ember',
     emphasis: 'title',
+    share: {
+      eyebrow: "That's a wrap",
+      title: 'See the full picture',
+      emphasis: 'title',
+      caption: 'every list and number, in one dashboard',
+      tone: 'ember',
+      blocks: [
+        { kind: 'chips', items: ['Social circle', 'Engagement', 'Conversations'] },
+        {
+          kind: 'text',
+          text: `The dashboard has every section from ${range.toLowerCase()}, including the accounts behind the numbers.`,
+        },
+      ],
+    },
     body: (
       <div className="w-full max-w-md space-y-5">
         <div className="flex flex-wrap justify-center gap-2">
@@ -419,12 +583,26 @@ export function buildStoryCards(report: InsightReport): StoryCardDef[] {
     action: { label: 'Open dashboard', href: '/dashboard' },
   })
 
+  const introChips = [range, ...(rangeDays ? [`${formatNumber(rangeDays)} days`] : []), ...(!meta.isFullYear ? ['Partial period'] : [])]
   const intro: StoryCardDef = {
     id: 'intro',
     eyebrow: isSample ? 'Sample report' : 'Your Instagram',
     title: meta.ownerHandle ? `@${meta.ownerHandle}` : 'Your year',
     emphasis: 'display',
     tone: 'ember',
+    share: {
+      eyebrow: isSample ? 'Sample report' : 'Your Instagram',
+      title: meta.ownerHandle ? `@${meta.ownerHandle}` : 'Your year',
+      emphasis: 'display',
+      tone: 'ember',
+      blocks: [
+        { kind: 'text', size: 'lead', text: `Your year in ${cards.length + 1} moments.` },
+        { kind: 'chips', items: introChips },
+        ...(isSample
+          ? [{ kind: 'text' as const, size: 'small' as const, text: 'Previewing invented numbers so you can see the experience.' }]
+          : []),
+      ],
+    },
     body: (
       <div className="w-full space-y-6">
         <p className="mx-auto max-w-md text-balance font-display text-xl leading-snug sm:text-2xl">

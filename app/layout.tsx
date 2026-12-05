@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Bricolage_Grotesque, Hanken_Grotesk, JetBrains_Mono } from 'next/font/google'
 import { ReportProvider } from '@/components/report/report-provider'
+import { getSiteUrl, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from '@/lib/site'
 import './globals.css'
 
 const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-display', display: 'swap' })
@@ -9,8 +10,24 @@ const body = Hanken_Grotesk({ subsets: ['latin'], variable: '--font-body', displ
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap' })
 
 export const metadata: Metadata = {
-  title: 'Instagram-Insight — Your Instagram year, read back to you',
-  description: 'A private Instagram data export viewer that runs in your browser.',
+  metadataBase: getSiteUrl(),
+  title: { default: SITE_TITLE, template: `%s – ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: '/',
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  formatDetection: { email: false, telephone: false, address: false },
   icons: {
     icon: [
       { url: '/icon.svg', type: 'image/svg+xml' },

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { inspectZip } from '@/lib/export/inspect-zip'
-import { processExport } from '@/lib/process-export'
+import { processExportWithMedia, type ProcessedExport } from '@/lib/process-export'
 import { UploadController } from './upload-controller'
 
 export type { ProcessingProgress, UploadState } from './upload-controller'
@@ -14,16 +14,18 @@ export const PROCESS_STEPS = ['Reading your export files', 'Building your report
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 /**
- * Upload flow state. `analyze(onReport)` hands the finished report of the current run, and only
- * that run, to `onReport`; that is the place to store the report and navigate.
+ * Upload flow state. `analyze(onReport)` hands the finished report and media of the current run,
+ * and only that run, to `onReport`; that is the place to store them and navigate.
  */
 export function useUploadFlow() {
   const [controller] = useState(
     () =>
-      new UploadController({
+      new UploadController<ProcessedExport>({
         inspect: (file, signal) => inspectZip(file, { signal }),
-        process: (file, options) => processExport(file, options),
+        process: (file, options) => processExportWithMedia(file, options),
         wait,
+        // A run that finished after being cancelled must not keep the archive or images alive
+        discard: (result) => result.media.dispose(),
       }),
   )
   // Leaving the page stops any work in progress

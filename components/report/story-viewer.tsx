@@ -12,12 +12,15 @@ import {
 } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Check, LayoutDashboard, Pause, Play, Share2 } from 'lucide-react'
+import { ArrowRight, LayoutDashboard, Pause, Play, Share2 } from 'lucide-react'
 import type { InsightReport } from '@/lib/insights/types'
 import { formatDateRange, formatNumber } from '@/lib/insights/format'
 import { cn } from '@/lib/utils'
 import { LogoMark } from '@/components/brand/logo'
+import { renderSlideCard } from '@/lib/share/render-slide-card'
+import { resolveShareFonts, type ShareCardSize } from '@/lib/share/share-image'
 import { buildStoryCards } from './story-cards'
+import { ShareImageDialog } from './share-dialog'
 import { CountUp } from './count-up'
 import { usePrefersReducedMotion } from './use-count-up'
 
@@ -33,13 +36,13 @@ export function StoryViewer({ report }: { report: InsightReport }) {
   const auto = autoChoice ?? !reducedMotion
   const [paused, setPaused] = useState(false)
   const [holding, setHolding] = useState(false)
-  // Share feedback belongs to the slide it was given on and reads as idle on any other slide
-  const [shareResult, setShareResult] = useState<{ index: number; state: 'shared' | 'copied' | 'failed' } | null>(null)
-  const shareState = shareResult?.index === index ? shareResult.state : 'idle'
+  // The slide whose image is being shared (fixed when the dialog opens), or null when closed
+  const [shareIndex, setShareIndex] = useState<number | null>(null)
+  const shareOpen = shareIndex !== null
+  const pausedBeforeShareRef = useRef(false)
   const stageRef = useRef<HTMLDivElement>(null)
   const gestureRef = useRef<{ x: number; y: number; swiped: boolean } | null>(null)
   const suppressClickRef = useRef(false)
-  const shareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const remainingRef = useRef(DURATION)
   const indexRef = useRef(0)
 
@@ -79,6 +82,8 @@ export function StoryViewer({ report }: { report: InsightReport }) {
   }, [auto, held, index, total])
 
   useEffect(() => {
+    // The share dialog owns the keyboard while it is open
+    if (shareOpen) return
     const onKeyDown = (event: KeyboardEvent) => {
       const tag = (event.target as HTMLElement | null)?.tagName ?? ''
       if (event.key === 'ArrowRight') {
@@ -96,13 +101,7 @@ export function StoryViewer({ report }: { report: InsightReport }) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [next, prev, router])
-
-  useEffect(() => {
-    return () => {
-      if (shareTimerRef.current) clearTimeout(shareTimerRef.current)
-    }
-  }, [])
+  }, [next, prev, router, shareOpen])
 
   const toggleAuto = () => {
     if (!auto) {
@@ -164,54 +163,42 @@ export function StoryViewer({ report }: { report: InsightReport }) {
     setHolding(false)
   }
 
-  const copyText = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
-      return true
-    } catch {
-      try {
-        const area = document.createElement('textarea')
-        area.value = text
-        area.setAttribute('readonly', '')
-        area.style.position = 'fixed'
-        area.style.opacity = '0'
-        document.body.appendChild(area)
-        area.select()
-        const ok = document.execCommand('copy')
-        area.remove()
-        return ok
-      } catch {
-        return false
-      }
-    }
-  }
-
-  const shareCurrent = async () => {
-    if (shareTimerRef.current) clearTimeout(shareTimerRef.current)
+  const openShare = () => {
+    // Freeze the deck on this slide while its image is previewed, then restore the play state
+    pausedBeforeShareRef.current = paused
     setPaused(true)
-
-    const headline =
-      card.figure !== undefined
-        ? `${formatNumber(card.figure)} ${card.caption ?? card.eyebrow.toLowerCase()}`
-        : card.title ?? card.eyebrow
-    const text = `${headline} — ${card.eyebrow}, ${range}${isSample ? ' (sample data)' : ''}`
-    const url = typeof window !== 'undefined' ? window.location.origin : undefined
-    const payload = url ? `${text}\n${url}` : text
-
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: headline, text, url })
-        setShareResult({ index, state: 'shared' })
-        shareTimerRef.current = setTimeout(() => setShareResult(null), 2200)
-        return
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return
-      }
-    }
-
-    setShareResult({ index, state: (await copyText(payload)) ? 'copied' : 'failed' })
-    shareTimerRef.current = setTimeout(() => setShareResult(null), 2600)
+    setShareIndex(index)
   }
+
+  const closeShare = useCallback(() => {
+    setShareIndex(null)
+    setPaused(pausedBeforeShareRef.current)
+  }, [])
+
+  const shareCard = shareIndex === null ? null : cards[Math.min(shareIndex, total - 1)]
+  const handle = report.meta.ownerHandle
+
+  const renderShare = useCallback(
+    async (canvas: HTMLCanvasElement, size: ShareCardSize) => {
+      if (!shareCard || shareIndex === null) throw new Error('No slide to share.')
+      const fonts = await resolveShareFonts()
+      renderSlideCard(canvas, shareCard.share, { index: shareIndex, handle, range, isSample }, size, fonts)
+    },
+    [shareCard, shareIndex, handle, range, isSample],
+  )
+
+  const shareMeta = useMemo(() => {
+    if (!shareCard) return { fileBase: 'followersinsight', title: 'FollowersInsight', text: '' }
+    const headline =
+      shareCard.figure !== undefined
+        ? `${formatNumber(shareCard.figure)} ${shareCard.caption ?? shareCard.eyebrow.toLowerCase()}`
+        : (shareCard.title ?? shareCard.eyebrow)
+    return {
+      fileBase: `followersinsight-${shareCard.id}`,
+      title: `${shareCard.eyebrow} · FollowersInsight`,
+      text: `${headline} — ${shareCard.eyebrow}, ${range}${isSample ? ' (sample data)' : ''}`,
+    }
+  }, [shareCard, range, isSample])
 
   return (
     <div className="wrapped-stage fixed inset-0 flex items-center justify-center overflow-hidden">
@@ -280,7 +267,7 @@ export function StoryViewer({ report }: { report: InsightReport }) {
             <div className="mt-2 flex items-center gap-2">
               <Link
                 href="/"
-                aria-label="Instagram-Insight home"
+                aria-label="FollowersInsight home"
                 className="flex min-w-0 items-center gap-2 rounded-full py-1 pr-2"
               >
                 <LogoMark className="size-7 shrink-0 rounded-full" />
@@ -365,21 +352,13 @@ export function StoryViewer({ report }: { report: InsightReport }) {
           <div className="relative flex shrink-0 items-center justify-center px-6 pb-5 pt-1">
             <button
               type="button"
-              onClick={shareCurrent}
+              onClick={openShare}
+              aria-haspopup="dialog"
+              aria-label={`Share this slide as an image: ${card.eyebrow}`}
               className="inline-flex h-11 items-center gap-2 rounded-full bg-text px-5 font-semibold text-bg transition hover:opacity-90 active:scale-[0.98]"
             >
-              {shareState === 'shared' || shareState === 'copied' ? (
-                <Check className="size-4" aria-hidden="true" />
-              ) : (
-                <Share2 className="size-4" aria-hidden="true" />
-              )}
-              {shareState === 'copied'
-                ? 'Copied'
-                : shareState === 'shared'
-                  ? 'Shared'
-                  : shareState === 'failed'
-                    ? 'Copy failed'
-                    : 'Share stat'}
+              <Share2 className="size-4" aria-hidden="true" />
+              Share stat
             </button>
           </div>
 
@@ -388,6 +367,17 @@ export function StoryViewer({ report }: { report: InsightReport }) {
           </p>
         </div>
       </div>
+
+      {/* Outside the stage so its tap/swipe handlers never see dialog interactions */}
+      <ShareImageDialog
+        open={shareOpen}
+        onClose={closeShare}
+        title="Share this slide"
+        description={`Save the “${shareCard?.eyebrow ?? ''}” slide as an image for your feed or Instagram story.`}
+        previewAlt={`Preview of the ${shareCard?.eyebrow ?? ''} slide as a story image`}
+        render={renderShare}
+        meta={shareMeta}
+      />
     </div>
   )
 }

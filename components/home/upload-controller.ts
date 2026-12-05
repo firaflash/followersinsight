@@ -34,11 +34,14 @@ export interface UploadSnapshot {
   readonly progress: ProcessingProgress | null
 }
 
-export interface UploadDependencies {
+/** `R` is what processing produces: an InsightReport, or a report plus its media. */
+export interface UploadDependencies<R = InsightReport> {
   inspect(file: File, signal: AbortSignal): Promise<ZipInspection>
-  process(file: File, options: { signal: AbortSignal; onProgress: (progress: ProcessProgress) => void }): Promise<InsightReport>
+  process(file: File, options: { signal: AbortSignal; onProgress: (progress: ProcessProgress) => void }): Promise<R>
   /** Pacing for the inspection steps; tests pass an instant wait. */
   wait(ms: number): Promise<void>
+  /** Releases a result that finished after its run was cancelled or replaced (e.g. its media). */
+  discard?(result: R): void
 }
 
 const MAX_FILE_BYTES = 500 * 1024 * 1024 * 1024
@@ -49,13 +52,13 @@ const INITIAL: UploadSnapshot = { state: 'idle', file: null, error: '', step: 0,
 
 type Run = { readonly signal: AbortSignal; alive(): boolean }
 
-export class UploadController {
+export class UploadController<R = InsightReport> {
   private snapshot: UploadSnapshot = INITIAL
   private readonly listeners = new Set<() => void>()
   private runId = 0
   private abortController: AbortController | null = null
 
-  constructor(private readonly deps: UploadDependencies) {}
+  constructor(private readonly deps: UploadDependencies<R>) {}
 
   getSnapshot = (): UploadSnapshot => this.snapshot
 
@@ -124,7 +127,7 @@ export class UploadController {
   }
 
   /** Extracts, normalizes and builds the report, then hands it to `onReport` (current run only). */
-  analyze = async (onReport: (report: InsightReport) => void): Promise<void> => {
+  analyze = async (onReport: (result: R) => void): Promise<void> => {
     const { file } = this.snapshot
     if (!file || this.snapshot.state !== 'inspected') return
     const run = this.beginRun()
@@ -134,7 +137,10 @@ export class UploadController {
         signal: run.signal,
         onProgress: (progress) => this.updateProgress(run, progress),
       })
-      if (!run.alive()) return
+      if (!run.alive()) {
+        this.deps.discard?.(report)
+        return
+      }
       onReport(report)
       const total = this.snapshot.progress?.total ?? 0
       this.set({ state: 'complete', progress: { stage: 'complete', done: total, total, percent: 100 } })

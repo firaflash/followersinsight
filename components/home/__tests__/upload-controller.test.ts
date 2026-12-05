@@ -209,6 +209,31 @@ describe('processing', () => {
     expect(ctx.controller.getSnapshot().state).toBe('inspected')
   })
 
+  it('discards (releases) the result of a run that finishes after being cancelled', async () => {
+    const ctx = setup()
+    const discard = vi.fn()
+    ctx.deps.discard = discard
+    await toInspected(ctx)
+    const analyzing = ctx.analyze()
+    ctx.controller.cancel()
+    ctx.runs[0].done.resolve(REPORT)
+    await analyzing
+    expect(discard).toHaveBeenCalledWith(REPORT)
+    expect(ctx.published).toEqual([])
+  })
+
+  it('does not discard the result it publishes', async () => {
+    const ctx = setup()
+    const discard = vi.fn()
+    ctx.deps.discard = discard
+    await toInspected(ctx)
+    const analyzing = ctx.analyze()
+    ctx.runs[0].done.resolve(REPORT)
+    await analyzing
+    expect(ctx.published).toEqual([REPORT])
+    expect(discard).not.toHaveBeenCalled()
+  })
+
   it('treats an AbortError from processing as a cancellation, not a failure', async () => {
     const ctx = setup()
     await toInspected(ctx)

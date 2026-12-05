@@ -9,16 +9,17 @@ import { StoryViewer } from '../story-viewer'
 import { Wordmark } from '@/components/brand/logo'
 import { ThemeToggle } from '@/components/home/theme-toggle'
 import { UploadZone } from '@/components/home/upload-zone'
+import { ReportMedia, type StoryMediaSummary } from '@/lib/media/report-media'
 
 // vi.mock calls are hoisted above the imports, so shared mock state must be hoisted too
-const state = vi.hoisted(() => ({ report: null as InsightReport | null }))
+const state = vi.hoisted(() => ({ report: null as InsightReport | null, media: null as ReportMedia | null }))
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
   usePathname: () => '/',
 }))
 vi.mock('@/components/report/report-provider', () => ({
-  useReport: () => ({ report: state.report, setReport: vi.fn(), clearReport: vi.fn() }),
+  useReport: () => ({ report: state.report, media: state.media, setReport: vi.fn(), clearReport: vi.fn() }),
   ReportProvider: ({ children }: { children: unknown }) => children,
 }))
 
@@ -48,6 +49,7 @@ beforeEach(() => {
 afterEach(() => {
   errors.mockRestore()
   state.report = null
+  state.media = null
 })
 
 describe.each([
@@ -103,5 +105,67 @@ describe('shared chrome', () => {
     expect(errors).not.toHaveBeenCalled()
     expect(html).toMatch(/role="button"[^>]*aria-label="Upload Instagram ZIP export"/)
     expect(html).toMatch(/<input[^>]*type="file"[^>]*tabindex="-1"/)
+  })
+})
+
+describe('profile photo and own stories', () => {
+  const stories: StoryMediaSummary = {
+    items: [
+      { id: 'media/stories/202610/b.jpg', path: 'media/stories/202610/b.jpg', month: '2026-10', takenAt: Date.UTC(2026, 9, 21), size: 10, format: 'jpeg' },
+      { id: 'media/stories/202609/a.jpg', path: 'media/stories/202609/a.jpg', month: '2026-09', takenAt: null, size: 10, format: 'jpeg' },
+    ],
+    listed: true,
+    videos: 2,
+    unsupported: 0,
+    missing: 0,
+    invalid: 0,
+    truncated: 0,
+  }
+  const exportReport = () => {
+    const sample = buildSampleReport()
+    return { ...sample, meta: { ...sample.meta, source: 'export' as const, ownerHandle: 'dana.owner' } }
+  }
+
+  it('shows the owner\'s stories in the Content section, grouped by month, with the video note', () => {
+    state.report = exportReport()
+    state.media = new ReportMedia(null, null, stories, 'ready')
+    const html = renderToStaticMarkup(<Dashboard />)
+    expect(errors).not.toHaveBeenCalled()
+    expect(duplicateIds(html)).toEqual([])
+    const content = html.slice(html.indexOf('id="content"'), html.indexOf('id="about"'))
+    expect(content).toContain('Your stories')
+    expect(content).toContain('October 2026')
+    expect(content).toContain('September 2026')
+    expect(content).toContain('aria-label="Open story from Oct 21, 2026"')
+    expect(content).toContain('aria-label="Open story from September 2026"')
+    expect(content).toContain('2 story videos aren’t shown')
+    // The newest stories are previewed beside the profile photo, linking to Content
+    expect(html).toContain('aria-label="View your 2 stories in the Content section"')
+  })
+
+  it('falls back to initials when there is no profile photo', () => {
+    state.report = exportReport()
+    state.media = ReportMedia.none()
+    const html = renderToStaticMarkup(<Dashboard />)
+    const overview = html.slice(html.indexOf('id="overview"'), html.indexOf('id="social-circle"'))
+    expect(overview).toContain('>DA<')
+    expect(overview).not.toContain('<img')
+    expect(html).toContain('No story photos in this export')
+  })
+
+  it('shows an explanatory empty state for the sample report, never sample photos', () => {
+    state.report = buildSampleReport()
+    state.media = null
+    const html = renderToStaticMarkup(<Dashboard />)
+    expect(html).toContain('No story media in this report')
+    expect(html).not.toContain('Open story from')
+  })
+
+  it('reports media that could not be read without hiding the statistics', () => {
+    state.report = exportReport()
+    state.media = ReportMedia.failed()
+    const html = renderToStaticMarkup(<Dashboard />)
+    expect(html).toContain('Story media couldn')
+    expect(html).toContain('Saved posts')
   })
 })

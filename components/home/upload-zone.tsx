@@ -18,7 +18,7 @@ import {
 import { INSPECT_STEPS, PROCESS_STEPS, useUploadFlow } from './use-upload-flow'
 import { useReport } from '@/components/report/report-provider'
 import { buildSampleReport } from '@/lib/sample/sample-report'
-import type { InsightReport } from '@/lib/insights/types'
+import type { ProcessedExport } from '@/lib/process-export'
 import { cn } from '@/lib/utils'
 
 const primaryBtn =
@@ -130,8 +130,8 @@ export function UploadZone() {
   const { setReport } = useReport()
   const flow = useUploadFlow()
   // Called only with a finished report from the current run: store it, then navigate
-  const openReport = (report: InsightReport) => {
-    setReport(report)
+  const openReport = ({ report, media }: ProcessedExport) => {
+    setReport(report, media)
     router.push('/wrapped')
   }
 

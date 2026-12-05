@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowUpRight, Plus } from 'lucide-react'
 import { Navbar } from '@/components/home/navbar'
@@ -7,15 +8,21 @@ import { PrivacySection } from '@/components/home/privacy-section'
 import { HowSection } from '@/components/home/how-section'
 import { FeaturesSection } from '@/components/home/features-section'
 import { Wordmark } from '@/components/brand/logo'
-import { CONTACT_EMAIL, GITHUB_URL, LICENSE_NAME } from '@/lib/site'
+import { CONTACT_EMAIL, GITHUB_URL, LICENSE_NAME, SITE_TITLE } from '@/lib/site'
+
+export const metadata: Metadata = {
+  // The root layout's title and description apply; the homepage is the canonical public page
+  title: { absolute: SITE_TITLE },
+  alternates: { canonical: '/' },
+}
 
 const faqs = [
   ['Is it safe to upload my Instagram data?', 'Nothing is uploaded. The file is read in your browser tab and discarded when you close or reload it.'],
-  ['Which format do I need?', 'JSON. If you download HTML, Instagram-Insight cannot read it.'],
+  ['Which format do I need?', 'JSON. If you download HTML, FollowersInsight cannot read it.'],
   ['Why are some insights missing?', 'Only what your export contains can be shown.'],
   ['Do you read my messages?', 'Message content is not analyzed. Conversation insights use counts and timestamps.'],
   ['Does it work for any year?', 'You choose the date range when you request your export.'],
-  ['Is this affiliated with Instagram?', 'No. Instagram-Insight is independent.'],
+  ['Is this affiliated with Instagram?', 'No. FollowersInsight is an independent tool and is not affiliated with, endorsed by or sponsored by Instagram or Meta.'],
 ]
 
 export default function Page() {
@@ -70,7 +77,7 @@ export default function Page() {
               <h2 className="mt-3 text-4xl font-semibold leading-[1.05] sm:text-5xl">Built because it didn&apos;t exist.</h2>
             </div>
             <div className="max-w-150 space-y-4 text-lg leading-8 text-text-muted">
-              <p>Instagram-Insight turns the data Instagram already lets you download into something you can actually explore. Instagram does not offer a year-in-review of your own activity, so we built one that runs privately on your device.</p>
+              <p>FollowersInsight turns the data Instagram already lets you download into something you can actually explore. Instagram does not offer a year-in-review of your own activity, so we built one that runs privately on your device.</p>
               <p className="text-text">We only show numbers that exist in your export. No guesses, no invented stats.</p>
             </div>
           </div>
