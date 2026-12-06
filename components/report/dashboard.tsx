@@ -428,7 +428,7 @@ export function Dashboard() {
                       </Pill>
                     ) : null}
                   </div>
-                  <h1 className="mt-4 wrap-break-word pb-1 text-4xl font-semibold leading-[1.25] sm:text-5xl">
+                  <h1 className="mt-4 wrap-break-word pb-1 text-4xl font-semibold leading-tight sm:text-5xl">
                     <span className="text-accent">@</span>
                     {meta.ownerHandle ?? 'unknown'}
                   </h1>
